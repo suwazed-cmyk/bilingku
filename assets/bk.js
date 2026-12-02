@@ -161,4 +161,12 @@
     setTimeout(function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 220); }, 3500);
   };
 
+  // ---------- Sidebar: sub menu, satu grup terbuka (accordion) ----------
+  document.querySelectorAll("#sideNav .bk-grp-h").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var g = b.parentNode, open = !g.classList.contains("open");
+      document.querySelectorAll("#sideNav .bk-grp.open").forEach(function (x) { x.classList.remove("open"); x.firstElementChild.setAttribute("aria-expanded", "false"); });
+      if (open) { g.classList.add("open"); b.setAttribute("aria-expanded", "true"); }
+    });
+  });
 })();

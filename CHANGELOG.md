@@ -2,6 +2,10 @@
 
 Garis besar setiap versi. Panel utama menampilkan poin-poin ini sebelum memperbarui.
 
+## 4.8.1
+- Menu samping kini bertingkat: Hotspot, PPP, Laporan & Sistem, dan Pengaturan menjadi sub menu yang bisa dilipat; hanya grup halaman yang sedang dibuka yang terbuka, jadi menu tidak lagi punya bar gulir
+- Menu halaman yang sedang dibuka kembali disorot di sidebar
+
 ## 4.8.0
 - Tampilan baru mengikuti desain bersama gk-ui: sidebar navy dengan kelompok menu, header (pencarian di halaman, muat ulang, tema terang/gelap, bahasa, menu pengguna dengan Kembali ke panel), baris judul dengan tombol utama di kanan, lebar konten sama di semua halaman, tampilan menyesuaikan lebar layar tanpa geser ke samping
 - Bahasa tampilan English (bawaan) dan Bahasa Indonesia, dipilih di header atau halaman masuk dan diingat di browser; semua menu, tombol, tabel, pop-up, dan pesan dari server ikut berganti

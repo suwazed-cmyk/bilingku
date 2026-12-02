@@ -23,6 +23,16 @@ h2,h3{margin:0}
 .gk-brand .bk-mark .ic{width:18px;height:18px}
 .gk-brand:hover{text-decoration:none}
 .gk-nav a svg.ic{width:17px;height:17px;fill:none}
+/* sub menu yang bisa dilipat: hanya satu grup terbuka, sidebar tanpa bar gulir */
+.bk-tree{overflow:visible}
+.bk-grp-h{cursor:pointer}
+.bk-grp-h svg.ic{fill:none}
+.bk-grp-h .bk-grp-c{width:14px!important;height:14px!important;margin-left:auto;opacity:.6;transition:transform .15s}
+.bk-grp.open>.bk-grp-h .bk-grp-c{transform:rotate(90deg)}
+.bk-grp.has-on>.bk-grp-h{color:#fff}
+.bk-grp-b{display:none;margin:2px 0 6px 18px;padding-left:9px;border-left:1px solid var(--nav-line)}
+.bk-grp.open>.bk-grp-b{display:block}
+.bk-grp-b a{padding:6px 10px;font-size:13px}
 .gk-main{min-height:100vh}
 .gk-content.content{flex:1}
 .bk-foot{margin:0 auto;padding:0 28px 22px;max-width:1560px;width:100%}
