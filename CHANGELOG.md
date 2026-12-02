@@ -2,6 +2,11 @@
 
 Garis besar setiap versi. Panel utama menampilkan poin-poin ini sebelum memperbarui.
 
+## 4.4.0
+- Pengaturan Kompatibel Mikhmon per router: aktif = pendapatan tetap terbaca di Mikhmon (catatan di router disimpan 1–12 bulan, bawaan 2); mati = catatan penjualan langsung dibersihkan dari router. Riwayat lengkap tetap di Bilingku
+- Report: Hapus laporan per rentang tanggal (penjualan voucher beserta catatannya di router, dan/atau pembayaran PPPoE)
+- User List: Hapus voucher expired berdasarkan rentang tanggal habis
+
 ## 4.3.0
 - Harga pelanggan PPP ikut harga paket (PPP Profiles): ubah harga paket, semua pelanggannya ikut; tarif per pelanggan dihapus
 - Masa aktif paket bulanan (jatuh tempo tanggal tetap) atau harian (sejumlah hari); paket harian yang telat bayar dihitung ulang dari hari bayar

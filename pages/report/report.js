@@ -2,6 +2,66 @@
 "use strict";
 module.exports = async function (C) {
   const { h, get, url, icon, echo, page_head, page_foot, ros, sales_sync, sales_sync_bg, sales, payments, valid_period, money, tgl, bulan, badge, xlsx_send, csvLine, rkey, db, db_list, date, today, X, floatv, intv, days_in_month } = C;
+  // Hapus laporan dalam rentang tanggal: penjualan voucher (di Bilingku dan catatannya di router, supaya tidak
+  // tertarik lagi) dan/atau pembayaran PPPoE (hanya catatan laporan; jatuh tempo pelanggan tidak berubah).
+  if (X().method === "POST" && C.post("act") === "purge") {
+    const isD = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+    const from = C.post("from");
+    const to = C.post("to");
+    const doHs = C.post("hs") === "1";
+    const doPp = C.post("ppp") === "1";
+    if (!isD(from) || !isD(to) || from > to) {
+      C.flash("Isi rentang tanggal dengan benar (Dari tidak boleh setelah Sampai).", "err");
+      throw C.back();
+    }
+    if (!doHs && !doPp) {
+      C.flash("Pilih minimal satu jenis laporan yang dihapus.", "err");
+      throw C.back();
+    }
+    const inR = (d) => d >= from && d <= to;
+    const msg = [];
+    if (doHs) {
+      if (!(await ros())) {
+        C.flash("Router tidak terhubung. Penjualan voucher hanya bisa dihapus saat router terhubung, supaya catatannya di router ikut dihapus dan tidak tertarik lagi.", "err");
+        throw C.back();
+      }
+      if ((await sales_sync()) < 0) {
+        C.flash("Catatan penjualan di router gagal dibaca, laporan tidak dihapus. Coba lagi.", "err");
+        throw C.back();
+      }
+      const rids = [];
+      for (const x of await C.rq("/system/script/print", { 0: "?comment=mikhmon", 1: "?comment=bilingku", 2: "?#|", 3: "?comment=bilingku-sale", 4: "?#|", ".proplist": ".id,name" })) {
+        const d = C.ros_date(String(x.name || "").split("-|-")[0]);
+        if (d && inR(d)) rids.push(x[".id"]);
+      }
+      for (let i = 0; i < rids.length; i += 40) await C.rdo("/system/script/remove", { ".id": rids.slice(i, i + 40).join(",") }, true);
+      let n = 0;
+      for (const row of db.prepare("SELECT name FROM docs WHERE name LIKE ?").all(rkey("sales_") + "%")) {
+        const ym = row.name.slice(rkey("sales_").length);
+        if (ym + "-31" < from || ym + "-01" > to) continue;
+        const cur = db_list(row.name);
+        const keep = cur.filter((x) => !inR(String(x.d)));
+        n += cur.length - keep.length;
+        if (keep.length === cur.length) continue;
+        if (keep.length) C.db_save(row.name, keep);
+        else C.db_delete(row.name);
+      }
+      msg.push(n + " penjualan voucher" + (rids.length ? " (" + rids.length + " catatan di router)" : ""));
+    }
+    if (doPp) {
+      const pays = payments();
+      let n = 0;
+      for (const [k, x] of Object.entries(pays))
+        if (inR(String(x.paid_at))) {
+          delete pays[k];
+          n++;
+        }
+      if (n) C.db_save(rkey("payments"), pays);
+      msg.push(n + " pembayaran PPPoE");
+    }
+    C.flash("Laporan " + tgl(from) + " – " + tgl(to) + " dihapus: " + msg.join(" dan ") + ".");
+    throw C.back();
+  }
   let synced = null;
   if (await ros()) {
     if (get("sync") !== "") synced = await sales_sync();
@@ -17,7 +77,7 @@ module.exports = async function (C) {
   const pays = Object.values(payments()).filter((i) => String(i.paid_at).slice(0, 7) === period).sort((a, b) => cmpDesc(a.paid_at + a.no, b.paid_at + b.no));
   let rows = [];
   if (type !== "ppp") for (const s of sl) rows.push({ d: s.d, t: s.t, k: "hs", u: s.u, pr: s.pr, a: floatv(s.a), note: ((s.v !== "" ? "Validity " + s.v : "") + (s.c !== "" ? " · " + s.c : "")).replace(/^ · | · $/g, ""), ip: s.ip, mac: s.mac });
-  if (type !== "hs") for (const i of pays) rows.push({ d: i.paid_at, t: "", k: "ppp", u: i.nama !== "" ? i.nama : i.user, user: i.user, pr: i.paket, a: floatv(i.amount), note: i.no + " · " + intv(i.months) + " bulan · " + i.method + " · " + tgl(i.from) + " – " + tgl(i.to), ip: "", mac: "" });
+  if (type !== "hs") for (const i of pays) rows.push({ d: i.paid_at, t: "", k: "ppp", u: i.nama !== "" ? i.nama : i.user, user: i.user, pr: i.paket, a: floatv(i.amount), note: i.no + " · " + (intv(i.days) ? (intv(i.months) > 1 ? intv(i.months) + " × " : "") + intv(i.days) + " hari" : intv(i.months) + " bulan") + " · " + i.method + " · " + tgl(i.from) + " – " + tgl(i.to), ip: "", mac: "" });
   rows.sort((a, b) => cmpDesc(a.d + a.t, b.d + b.t));
   if (["csv", "xlsx"].includes(get("export"))) {
     const head = ["Tanggal", "Jam", "Jenis", "User / Pelanggan", "Profil / Paket", "Jumlah", "Keterangan", "IP", "MAC"];
@@ -84,7 +144,14 @@ module.exports = async function (C) {
   echo('<section class="card"><div class="cardhead">' + icon("report") + "<strong>Report " + h(bulan(period)) + '</strong><a class="hl icon" href="' + h(qf({ sync: 1 })) + '" title="Ambil penjualan terbaru dari router" aria-label="Reload Data">' + icon("reload") + '</a><span class="spacer"></span><div class="rtools">');
   echo('<span class="rmonth"><a href="' + h(url("report", withT({ period: prev }))) + '" title="Bulan sebelumnya" aria-label="Bulan sebelumnya">&lsaquo;</a><input type="month" value="' + h(period) + '" aria-label="Periode" data-go="' + h(url("report", withT({}))) + '" onchange="if(this.value)location.href=this.dataset.go+\'&period=\'+this.value"><a href="' + h(url("report", withT({ period: next }))) + '" title="Bulan berikutnya" aria-label="Bulan berikutnya">&rsaquo;</a></span>');
   echo('<select aria-label="Jenis pendapatan" onchange="location.href=this.value">' + Object.entries(typeOpt).map(([k, v]) => '<option value="' + h(url("report", k ? { period, t: k } : { period })) + '"' + (k === type ? " selected" : "") + ">" + h(v) + "</option>").join("") + "</select>");
-  echo('<details class="xdd"><summary class="btn small primary">' + icon("down") + 'Export</summary><div class="xmenu"><a href="' + h(qf({ export: "csv" })) + '">CSV</a><a href="' + h(qf({ export: "xlsx" })) + '">XLSX</a></div></details></div></div></section>');
+  echo('<details class="xdd"><summary class="btn small primary">' + icon("down") + 'Export</summary><div class="xmenu"><a href="' + h(qf({ export: "csv" })) + '">CSV</a><a href="' + h(qf({ export: "xlsx" })) + '">XLSX</a></div></details><button type="button" class="btn small" data-open="#purgedlg">' + icon("trash") + "Hapus laporan</button></div></div></section>");
+  const pFirst = period + "-01";
+  const pLast = period + "-" + String(days_in_month(py, pm)).padStart(2, "0");
+  echo('<dialog id="purgedlg" class="dlg"><form method="post">' + C.csrf_field() + '<input type="hidden" name="act" value="purge"><div class="cardhead">' + icon("trash") + '<strong>Hapus laporan</strong><span class="spacer"></span><button type="button" class="x" data-close title="Tutup" aria-label="Tutup">&times;</button></div><div class="cardbody">');
+  echo('<div class="frow"><label for="pg_from">Dari</label><input id="pg_from" type="date" name="from" value="' + h(pFirst) + '" required></div><div class="frow"><label for="pg_to">Sampai</label><input id="pg_to" type="date" name="to" value="' + h(pLast) + '" required></div>');
+  echo('<div class="frow"><label>Jenis</label><div><label class="chk"><input type="checkbox" name="hs" value="1"' + (type !== "ppp" ? " checked" : "") + '> Penjualan voucher Hotspot</label><br><label class="chk"><input type="checkbox" name="ppp" value="1"' + (type === "ppp" ? " checked" : "") + "> Pembayaran PPPoE</label></div></div>");
+  echo('<p class="hint">Penjualan voucher ikut dihapus dari catatan di router supaya tidak tertarik lagi (router harus terhubung). Menghapus pembayaran PPPoE hanya menghapus catatannya dari laporan dan riwayat; jatuh tempo pelanggan tidak berubah. Tidak bisa dibatalkan, jadi unduh Export dulu bila perlu.</p>');
+  echo('<div class="btnrow formfoot"><span class="spacer"></span><button type="button" class="btn" data-close>Batal</button><button class="btn bad" data-confirm="Hapus laporan dalam rentang ini? Tidak bisa dibatalkan." data-ok="Ya, hapus">' + icon("trash") + "Hapus</button></div></div></form></dialog>");
   if (!Object.keys(days).length) {
     echo('<section class="card"><div class="cardbody"><div class="empty"><p class="emptytitle">Belum ada pendapatan ' + h(typeOpt[type]) + " pada " + h(bulan(period)) + ".</p></div></div></section>");
     page_foot();

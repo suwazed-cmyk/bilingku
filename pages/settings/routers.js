@@ -66,6 +66,8 @@ module.exports = async function (C) {
       const [hostIn, portIn] = splitHp(post("host"));
       const r = { name: post("name"), host: hostIn, port: portIn, user: post("user"), ssl: 0, hotspot_name: post("hotspot_name"), dns_name: post("dns_name") };
       if (old && old.tz !== undefined) r.tz = old.tz;
+      r.mk = post("mk") === "1" ? 1 : 0;
+      r.keep = [1, 2, 3, 6, 12].includes(C.intv(post("keep"))) ? C.intv(post("keep")) : 2;
       const pid = post("panel_id").replace(/[^a-f0-9]/g, "");
       if (pid !== "" && (await panel_router(pid))) r.panel_id = pid;
       const pass = String(X().POST.pass || "");
@@ -98,7 +100,9 @@ module.exports = async function (C) {
 
   const edit = get("edit");
   const form = get("add") || rs[edit];
-  const e = rs[edit] || { name: "", host: "", port: "", user: "", ssl: 0, hotspot_name: "", dns_name: "" };
+  const e = rs[edit] || { name: "", host: "", port: "", user: "", ssl: 0, hotspot_name: "", dns_name: "", mk: 0 };
+  const eMk = e.mk === undefined ? 1 : C.intv(e.mk) ? 1 : 0;
+  const eKeep = [1, 2, 3, 6, 12].includes(C.intv(e.keep)) ? C.intv(e.keep) : 2;
   const hp = String(e.host) === "" ? "" : (String(e.host).includes(":") ? "[" + e.host + "]" : e.host) + (String(e.port) !== "" ? ":" + e.port : "");
   const trName = (t) => ({ zt: "ZeroTier", wg: "WireGuard", l2tp: "L2TP" })[t] || "L2TP";
 
@@ -125,11 +129,15 @@ module.exports = async function (C) {
     echo('<div class="fsep">Voucher</div>');
     echo('<div class="frow"><label for="r_hs">Hotspot Name</label><input id="r_hs" name="hotspot_name" value="' + h(e.hotspot_name) + '" required placeholder="WiFi Kampung"></div>');
     echo('<div class="frow"><label for="r_dns">DNS Name</label><input id="r_dns" name="dns_name" value="' + h(e.dns_name) + '" required placeholder="wifi.net"></div>');
+    echo('<div class="frow"><label for="r_mk">Kompatibel Mikhmon</label><select id="r_mk" name="mk"><option value="1"' + (eMk ? " selected" : "") + '>Aktif (terbaca di Mikhmon)</option><option value="0"' + (eMk ? "" : " selected") + ">Mati (router lebih bersih)</option></select></div>");
+    echo('<div class="frow" id="r_keeprow"' + (eMk ? "" : " hidden") + '><label for="r_keep">Simpan di router</label><select id="r_keep" name="keep">' + [1, 2, 3, 6, 12].map((k) => '<option value="' + k + '"' + (k === eKeep ? " selected" : "") + ">" + (k === 1 ? "Bulan ini saja" : k === 2 ? "Bulan ini dan bulan lalu" : k + " bulan terakhir") + "</option>").join("") + "</select></div>");
+    echo("<script>(function(){var m=document.getElementById('r_mk'),k=document.getElementById('r_keeprow');m.addEventListener('change',function(){k.hidden=m.value!=='1'})})();</script>");
     echo('<div class="btnrow formfoot"><span id="r_pingres" class="muted" role="status" aria-live="polite"></span><span class="spacer"></span><button type="button" id="r_ping" class="btn">' + icon("pulse") + 'Ping</button><button type="submit" name="act" value="save" class="btn">' + icon("save") + 'Save</button><button type="submit" name="act" value="connect" class="btn primary">' + icon("link") + "Save &amp; Connect</button></div>");
     echo("</div></form>");
     echo('<section class="card"><div class="cardhead">' + icon("info") + '<strong>Petunjuk</strong></div><div class="cardbody"><table class="readme"><thead><tr><th>Kolom</th><th>Keterangan</th></tr></thead><tbody>');
     echo("<tr><td>Address : Port</td><td>Alamat VPN router (L2TP, ZeroTier, WireGuard dari panel utama) atau IP publik/domain yang bisa dijangkau dari VPS, diikuti port API, misalnya <code>10.66.0.2:8728</code>. Port boleh dikosongkan (bawaan 8728). Aktifkan service api di IP › Services dan batasi Available From ke IP VPS.</td></tr>");
     echo("<tr><td>Username</td><td>Sebaiknya pengguna khusus panel dengan group full.</td></tr><tr><td>Hotspot Name</td><td>Nama yang tercetak di voucher (<code>$hotspotname</code>).</td></tr><tr><td>DNS Name</td><td>DNS name server hotspot, dipakai untuk alamat login dan kode QR (<code>$dnsname</code>).</td></tr><tr><td>Time Zone</td><td>Diambil otomatis dari System › Clock router setiap kali panel terhubung.</td></tr>");
+    echo("<tr><td>Kompatibel Mikhmon</td><td>Setiap voucher pertama kali login, router mencatat penjualannya di System › Scripts. Bilingku menarik catatan itu ke laporannya (riwayat lengkap tersimpan di Bilingku, tidak pernah dihapus otomatis). <b>Aktif</b>: catatan tetap ber-comment mikhmon dan disimpan di router sesuai pilihan Simpan di router, sehingga pendapatan masih terbaca bila router dibuka dengan Mikhmon; catatan yang lebih lama dihapus dari router setelah tersimpan di Bilingku. <b>Mati</b>: catatan langsung dibersihkan dari router begitu tersimpan, sehingga router tidak dipenuhi script; Mikhmon tidak lagi bisa membaca pendapatan router ini.</td></tr>");
     echo("</tbody></table></div></section></div>");
     echo("<script>(function(){var b=document.getElementById('r_ping'),o=document.getElementById('r_pingres');if(!b||!o)return;b.addEventListener('click',function(){var f=b.closest('form'),d=new URLSearchParams(new FormData(f));d.set('act','ping');o.textContent='Mengecek…';o.style.color='';b.disabled=true;fetch(location.href,{method:'POST',body:d,credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){o.textContent=j.msg;o.style.color=j.ok?'var(--ok)':'var(--bad)'}).catch(function(){o.textContent='Gagal mengecek.';o.style.color='var(--bad)'}).then(function(){b.disabled=false})})})();</script>");
     echo("<script>(function(){var sel=document.getElementById('r_panel');if(!sel)return;var nm=document.getElementById('r_name'),hp=document.getElementById('r_host'),hint=document.getElementById('r_panelhint'),cmd=document.getElementById('r_cmd'),ph=document.getElementById('r_porthint');function upd(fill){var o=sel.options[sel.selectedIndex],on=!!sel.value;hint.style.display=on?'':'none';if(ph)ph.style.display=on?'':'none';if(!on)return;var vps=o.dataset.vps||'IP-VPS';cmd.textContent='/ip service set api disabled=no address='+vps+'/32\\n/user add name=bilingku group=full password=SANDI-KUAT address='+vps+'/32';if(fill){if(!nm.value)nm.value=o.dataset.name;var m=hp.value.match(/:(\\d{1,5})\\s*$/);hp.value=(o.dataset.addr||'')+':'+(m?m[1]:'8728')}}sel.addEventListener('change',function(){upd(true)});upd(false)})();</script>");

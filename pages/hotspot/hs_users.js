@@ -8,10 +8,30 @@ module.exports = async function (C) {
     const act = post("act");
     let ids = Array.isArray(X().POST.ids) ? X().POST.ids.map(String) : [];
     if (post("id") !== "") ids = [post("id")];
-    if (act === "delete" || act === "delete_comment") {
-      const all = await rq("/ip/hotspot/user/print", { ".proplist": ".id,name,comment" });
+    if (act === "delete_expired") {
+      const isD = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+      if (!isD(post("from")) || !isD(post("to")) || post("from") > post("to")) {
+        flash("Isi rentang tanggal habis dengan benar (Dari tidak boleh setelah Sampai).", "err");
+        throw back();
+      }
+    }
+    if (act === "delete" || act === "delete_comment" || act === "delete_expired") {
+      const all = await rq("/ip/hotspot/user/print", { ".proplist": ".id,name,comment,limit-uptime" });
       const names = {};
-      if (act === "delete_comment") {
+      if (act === "delete_expired") {
+        // voucher kedaluwarsa: tanggal habis di comment sudah lewat (atau sudah dikunci 1s oleh Expire Monitor),
+        // dan tanggal habisnya di dalam rentang yang dipilih
+        ids = [];
+        const nowS = date("Y-m-d H:i:s");
+        for (const u of all) {
+          const m = /^([a-z]{3}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/.exec(String(u.comment || ""));
+          const d = m ? ros_date(m[1]) : "";
+          if (!d || d < post("from") || d > post("to")) continue;
+          if (!(["1s", "00:00:01"].includes(String(u["limit-uptime"] || "")) || d + " " + m[2] < nowS)) continue;
+          ids.push(u[".id"]);
+          names[u.name] = 1;
+        }
+      } else if (act === "delete_comment") {
         ids = [];
         for (const u of all)
           if ((u.comment || "") === post("comment") && post("comment") !== "") {
@@ -26,8 +46,8 @@ module.exports = async function (C) {
       const sch = [];
       for (const s of await rq("/system/scheduler/print", { "?comment": "bilingku-exp", ".proplist": ".id,name" })) if (names[String(s.name).slice(4)]) sch.push(s[".id"]);
       await rremove("/system/scheduler", sch);
-      flash(n + " voucher dihapus.");
-      if (act === "delete_comment") throw C.redirect("hs_users");
+      flash(act === "delete_expired" ? (ids.length ? n + " voucher kedaluwarsa (habis " + C.tgl(post("from")) + " – " + C.tgl(post("to")) + ") dihapus." : "Tidak ada voucher kedaluwarsa dengan tanggal habis " + C.tgl(post("from")) + " – " + C.tgl(post("to")) + ".") : n + " voucher dihapus.");
+      if (act === "delete_comment" || act === "delete_expired") throw C.redirect("hs_users");
     } else if (act === "toggle" && ids.length) {
       await rdo("/ip/hotspot/user/set", { ".id": ids[0], disabled: post("to") === "yes" ? "yes" : "no" });
     } else if (act === "reset" && ids.length) {
@@ -141,6 +161,7 @@ module.exports = async function (C) {
   echo('<div class="cardhead">' + icon("ticket") + '<div class="ttl"><strong>Voucher</strong><small>' + C.numberFormat(total, 0, ",", ".") + " voucher · data router " + date("H:i:s", hs_users_at() || C.now()) + '</small></div><div class="tools">');
   echo('<button class="btn small bad" id="hv-bulk" data-confirm="Hapus voucher yang dicentang?" data-comment="' + h(fComment) + '" data-total="' + total + '">Remove 0</button>' + (fComment !== "" ? '<input type="hidden" name="comment" value="' + h(fComment) + '">' : ""));
   echo('<a class="hl icon" href="' + h(url("hs_users", Object.assign({}, qs, { fresh: 1 }))) + '" title="Ambil ulang dari router" aria-label="Reload Data">' + icon("reload") + "</a>");
+  echo('<button type="button" class="hl" data-open="#expdlg" title="Hapus voucher yang sudah kedaluwarsa">' + icon("clock") + "Hapus Expired</button>");
   if (view.length) echo('<details class="xdd printdd"><summary class="hl" title="Cetak voucher yang dicentang, atau semua yang tampil">' + icon("print") + "Print" + icon("chev") + '</summary><div class="xmenu"><div class="xhint">Yang dicentang, atau semua hasil saringan</div><button type="button" data-print="default" data-qr="no">Default<small>Kartu voucher standar</small></button><button type="button" data-print="default" data-qr="yes">QR<small>Voucher dengan kode QR</small></button><button type="button" data-print="small" data-qr="no">Small<small>Ringkas, cocok untuk thermal</small></button></div></details>');
   echo('<details class="xdd"><summary class="hl">' + icon("down") + "Export" + icon("chev") + '</summary><div class="xmenu"><a href="' + h(url("hs_users", Object.assign({}, qs, { export: "xlsx" }))) + '">Excel (.xlsx)</a><a href="' + h(url("hs_users", Object.assign({}, qs, { export: "csv" }))) + '">CSV</a><a href="' + h(url("hs_users", Object.assign({}, qs, { export: "rsc" }))) + '">Script MikroTik (.rsc)</a></div></details>');
   echo('<a class="hl" href="' + h(url("hs_generate", { one: 1 })) + '">' + icon("user") + 'Add User</a><a class="hl pri" href="' + h(url("hs_generate", fProfile !== "" ? { profile: fProfile } : {})) + '">' + icon("plus") + "Generate</a></div></div>");
@@ -187,6 +208,13 @@ module.exports = async function (C) {
   echo('</div></section></form><form method="get" id="hv-search"><input type="hidden" name="p" value="hs_users">' + (C.cur_session() !== "" ? '<input type="hidden" name="session" value="' + h(C.cur_session()) + '">' : ""));
   for (const [k, v] of Object.entries(without(qs, "q", "pg"))) echo('<input type="hidden" name="' + h(k) + '" value="' + h(v) + '">');
   echo("</form>");
+  const t0 = C.today();
+  echo('<dialog id="expdlg" class="dlg"><form method="post">' + csrf_field() + '<input type="hidden" name="act" value="delete_expired"><div class="cardhead">' + icon("clock") + '<strong>Hapus voucher expired</strong><span class="spacer"></span><button type="button" class="x" data-close title="Tutup" aria-label="Tutup">&times;</button></div><div class="cardbody">');
+  echo('<p class="hint">Menghapus voucher yang masa aktifnya sudah habis, berdasarkan tanggal habisnya. Saat ini ada ' + cnt.exp + " voucher berstatus Expired.</p>");
+  echo('<div class="frow"><label for="ex_from">Habis dari</label><input id="ex_from" type="date" name="from" value="' + h(C.date_add_days(t0, -30)) + '" max="' + h(t0) + '" required></div><div class="frow"><label for="ex_to">Sampai</label><input id="ex_to" type="date" name="to" value="' + h(t0) + '" max="' + h(t0) + '" required></div>');
+  echo('<div class="btnrow" role="group" aria-label="Pilihan cepat">' + [[7, "7 hari"], [30, "30 hari"], [90, "3 bulan"], [3650, "Semua"]].map(([n, l]) => '<button type="button" class="chip" data-exfrom="' + h(C.date_add_days(t0, -n)) + '">' + l + "</button>").join("") + "</div>");
+  echo('<p class="hint">Riwayat penjualannya tetap ada di Report. Voucher yang belum habis tidak ikut terhapus.</p><div class="btnrow formfoot"><span class="spacer"></span><button type="button" class="btn" data-close>Batal</button><button class="btn bad" data-confirm="Hapus voucher expired dalam rentang ini dari router?" data-ok="Ya, hapus">' + icon("trash") + "Hapus</button></div></div></form></dialog>");
+  echo("<script>document.querySelectorAll('[data-exfrom]').forEach(function(b){b.addEventListener('click',function(){document.getElementById('ex_from').value=b.dataset.exfrom;document.getElementById('ex_to').value=" + JSON.stringify(t0) + "})});</script>");
   const flt = {};
   for (const [k, v] of Object.entries({ comment: fComment, profile: fProfile, q: get("q"), f })) if (v !== "") flt[k] = v;
   echo("<script>(function(){var f=document.getElementById('hv-form'),b=document.getElementById('hv-bulk');if(!f||!b)return;var cm=b.dataset.comment||'',tot=b.dataset.total||'0';var picked=function(){return f.querySelectorAll('tbody input[type=checkbox]:checked').length};b.addEventListener('click',function(){var n=picked();f.act.value=n||!cm?'delete':'delete_comment';b.dataset.confirm=n||!cm?'Hapus '+n+' voucher yang dicentang?':'Hapus semua '+tot+' voucher dengan comment '+cm+'?'});var flt=" + JSON.stringify(flt) + ";document.querySelectorAll('[data-print]').forEach(function(btn){btn.addEventListener('click',function(){var d=btn.closest('details');if(d)d.removeAttribute('open');var all=Array.prototype.slice.call(f.querySelectorAll('tbody input[name=\"ids[]\"]'));var boxes=all.filter(function(c){return c.closest('tr').style.display!=='none'});var pick=boxes.filter(function(c){return c.checked});if(!pick.length&&Object.keys(flt).length&&boxes.length===all.length){var qs=Object.keys(flt).map(function(k){return k+'='+encodeURIComponent(flt[k])}).join('&');window.open(" + JSON.stringify(url("voucher_print")) + "+'&'+qs+'&tpl='+btn.dataset.print+'&qr='+btn.dataset.qr,'_blank');return}if(!pick.length)pick=boxes;if(!pick.length)return;var pf=document.createElement('form');pf.method='post';pf.target='_blank';pf.action=" + JSON.stringify(url("voucher_print")) + "+'&tpl='+btn.dataset.print+'&qr='+btn.dataset.qr;var add=function(n,v){var i=document.createElement('input');i.type='hidden';i.name=n;i.value=v;pf.appendChild(i)};add('_t',f.querySelector('input[name=_t]').value);add('act','print');pick.forEach(function(c){add('ids[]',c.value)});document.body.appendChild(pf);pf.submit();pf.remove()})});var q=document.getElementById('hv-q');if(q)q.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();document.getElementById('hv-search').submit()}});var u=function(){setTimeout(function(){var n=picked();b.classList.toggle('on',n>0||cm!=='');b.textContent=n||!cm?'Remove '+n:'Remove by Comment'},0)};u();f.addEventListener('change',u);f.addEventListener('click',u)})();</script>");
