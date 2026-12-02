@@ -30,7 +30,7 @@ module.exports = async function (C) {
         if (r.ok) flash("Pesan tes terkirim. Periksa Telegram Anda.");
         else flash("Pesan tes gagal: " + r.error + ". Periksa token, Chat ID, dan pastikan Anda sudah menekan Start di bot.", "err");
       }
-    } else flash("Pengaturan notifikasi disimpan." + (on.autoremove ? " Notifikasi hapus otomatis dipasang ke router saat router dibuka di panel." : ""));
+    } else flash("Pengaturan notifikasi disimpan." + (TG_EVENTS.some((x) => x[3] === "router" && on[x[0]]) ? " Notifikasi dari router dipasang saat router dibuka di panel." : ""));
     throw redirect("telegram");
   }
   const t = tg_cfg();
@@ -40,14 +40,18 @@ module.exports = async function (C) {
   echo('<div class="fsep first">Bot</div>');
   echo('<div class="frow"><label for="tg_token">Token bot</label><div class="join"><input id="tg_token" name="token" type="password" autocomplete="off" placeholder="' + (t.token !== "" ? "Tersimpan (…" + h(t.token.slice(-4)) + "). Kosongkan bila tidak diganti" : "123456789:AAH…") + '"><button type="button" class="btn eye" data-eye="#tg_token" title="Lihat token" aria-label="Lihat token">' + icon("eye") + "</button></div></div>");
   echo('<div class="frow"><label for="tg_chat">Chat ID</label><input id="tg_chat" name="chat" value="' + h(t.chat) + '" placeholder="1248077760" inputmode="numeric"></div>');
-  echo('<div class="fsep">Kirim notifikasi</div>');
-  for (const [k, label, desc] of TG_EVENTS) echo('<div class="frow"><label for="tg_' + k + '">' + h(label) + '</label><label class="chk"><input type="checkbox" id="tg_' + k + '" name="on_' + k + '" value="1"' + (t.on[k] ? " checked" : "") + "> " + h(desc) + "</label></div>");
+  for (const [src, title] of [["panel", "Dari panel"], ["router", "Dari router"]]) {
+    echo('<div class="fsep">' + title + "</div>");
+    for (const [k, label, desc] of TG_EVENTS.filter((x) => x[3] === src)) echo('<div class="frow"><label for="tg_' + k + '">' + h(label) + '</label><label class="chk"><input type="checkbox" id="tg_' + k + '" name="on_' + k + '" value="1"' + (t.on[k] ? " checked" : "") + "> " + h(desc) + "</label></div>");
+  }
   echo('<div class="btnrow formfoot">' + (t.token !== "" ? '<button class="btn bad" name="act" value="clear" data-confirm="Hapus token dan Chat ID?">' + icon("trash") + "Hapus token</button>" : "") + '<span class="spacer"></span><button class="btn" name="act" value="test">' + icon("bell") + 'Kirim tes</button><button class="btn primary" name="act" value="save">' + icon("save") + "Save</button></div></div></form>");
   echo('<section class="card"><div class="cardhead">' + icon("info") + '<strong>Read Me</strong></div><div class="cardbody"><table class="readme"><thead><tr><th>Rule</th><th>Explanation</th></tr></thead><tbody>');
   echo("<tr><td>Token bot</td><td>Buat bot lewat @BotFather di Telegram (/newbot), lalu salin tokennya. Jangan bagikan token ke orang lain; bila token pernah tersebar, buat token baru di @BotFather (Revoke current token).</td></tr>");
   echo("<tr><td>Chat ID</td><td>Tekan Start di bot Anda, lalu cari Chat ID lewat bot seperti @userinfobot. Untuk grup, tambahkan bot ke grup; Chat ID grup diawali tanda minus.</td></tr>");
-  echo("<tr><td>Dari panel</td><td>Voucher dibuat dan pembayaran PPPoE dikirim langsung oleh Bilingku.</td></tr>");
-  echo("<tr><td>Dari router</td><td>Hasil hapus otomatis dikirim oleh router sendiri (router perlu akses internet). Token ikut tersimpan di scheduler hapus otomatis router. Hapus otomatis tetap berjalan walaupun notifikasi dimatikan.</td></tr>");
+  echo("<tr><td>Dari panel</td><td>Dikirim langsung oleh Bilingku saat Anda melakukan aksinya di panel.</td></tr>");
+  echo("<tr><td>Dari router</td><td>Dikirim oleh router sendiri, jadi tetap jalan walaupun panel mati (router perlu akses internet). Bilingku memasang script " + h(C.notif_name()) + " di System › Scripts, lalu menambahkan satu baris pemanggil di akhir on-login / on-logout profil hotspot dan on-up / on-down profil PPP. Script inti tidak ditimpa; bila notifikasi gagal, login dan pencatatan voucher tetap berjalan. Diterapkan ke router saat router dibuka di panel.</td></tr>");
+  echo("<tr><td>Voucher login / logout</td><td>Setiap login dan logout dikirim, jadi bisa ratusan pesan per hari. Aktifkan bila jumlah voucher sedikit, atau pakai grup Telegram khusus.</td></tr>");
+  echo("<tr><td>Hapus otomatis</td><td>Tetap berjalan walaupun notifikasi Telegram dimatikan.</td></tr>");
   echo("</tbody></table></div></section></div>");
   page_foot();
 };

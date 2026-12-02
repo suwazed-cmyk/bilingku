@@ -27,7 +27,7 @@ module.exports = async function (C) {
       throw back();
     }
     if (mode === "none") validity = "";
-    const p = { name, "shared-users": String(Math.max(1, intv(post("shared", "1")))), "rate-limit": post("rate"), "status-autorefresh": "1m", "on-login": await hs_onlogin(name, mode, money_in(post("price")), validity, money_in(post("sprice")), post("lock") === "1") };
+    const p = { name, "shared-users": String(Math.max(1, intv(post("shared", "1")))), "rate-limit": post("rate"), "status-autorefresh": "1m", "on-login": C.notif_with(await hs_onlogin(name, mode, money_in(post("price")), validity, money_in(post("sprice")), post("lock") === "1"), "hs_login") };
     if (post("pool") !== "") p["address-pool"] = post("pool");
     if (post("parent") !== "") p["parent-queue"] = post("parent");
     const ok = id !== "" ? await rdo("/ip/hotspot/user/profile/set", Object.assign({ ".id": id }, p)) : await rdo("/ip/hotspot/user/profile/add", p);

@@ -94,6 +94,7 @@ module.exports = async function (C) {
       }
       cs[name] = c;
       customers_save(cs);
+      if (old === "") C.tg_notify("ppp_new", ["Pelanggan PPPoE baru", "Nama: " + c.nama + " (" + name + ")", "Paket: " + post("profile") + (harga > 0 ? " · " + money(harga) + " / " + C.per_unit(c) : ""), kebal ? "Kebal bayar" : "Jatuh tempo: " + tgl(due)].concat(c.hp ? ["WhatsApp: " + c.hp] : []));
       if (old !== "" && old !== name) await ppp_sync(old);
       await ppp_sync(name, null, false, act === "reset");
       if (!kebal && fup === "") {
@@ -149,6 +150,7 @@ module.exports = async function (C) {
       cs[user] = c;
       customers_save(cs);
       if (await ppp_sync(user)) {
+        if (act === "isolir" || !is_late(c)) C.tg_notify("iso_manual", [act === "isolir" ? "Pelanggan diisolir manual" : "Pelanggan dikembalikan dari isolir", "Pelanggan: " + (c.nama || user) + " (" + user + ")", act === "isolir" ? "Profil: " + ppp_fup(c) : "Paket: " + (c.paket || "-")]);
         if (act === "isolir") flash(user + " dipindahkan ke profil " + ppp_fup(c) + " dan koneksinya diputuskan.");
         else if (is_late(c)) flash(user + " masih lewat Jatuh Tempo. Terima pembayarannya untuk mengembalikan ke Main Profile.", "warn");
         else flash(user + " dikembalikan ke Main Profile.");

@@ -2,6 +2,11 @@
 
 Garis besar setiap versi. Panel utama menampilkan poin-poin ini sebelum memperbarui.
 
+## 4.6.0
+- Notifikasi Telegram dari router: isolir otomatis, PPPoE tersambung/terputus, voucher login/logout (script terpisah bilingku-notif; script inti on-login tidak ditimpa)
+- Notifikasi dari panel: pelanggan PPPoE baru dan isolir manual
+- Hapus otomatis lebih mudah dipahami: "Hapus data N bulan sebelumnya, setiap tanggal X" dengan contoh bulan yang dihapus dan yang tetap ada
+
 ## 4.5.0
 - Hapus otomatis per router: pilih simpan 1–12 bulan dan tanggal mulai menghapus; scheduler di router menghapus laporan dan voucher expired yang lebih lama setiap bulan (menggantikan "Simpan di router"), tetap jalan tanpa Telegram
 - Menu Notifikasi Telegram: token bot, Chat ID, kirim tes, dan sakelar notifikasi voucher dibuat, pembayaran PPPoE, serta hasil hapus otomatis
