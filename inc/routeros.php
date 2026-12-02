@@ -89,6 +89,9 @@ class RouterOS
 
     public function connected() { return is_resource($this->sock); }
 
+    /** Ubah batas tunggu balasan untuk perintah berikutnya (detik). */
+    public function set_timeout($sec) { $this->timeout = (int)$sec; if (is_resource($this->sock)) stream_set_timeout($this->sock, (int)$sec); }
+
     public function close()
     {
         if (is_resource($this->sock)) @fclose($this->sock);

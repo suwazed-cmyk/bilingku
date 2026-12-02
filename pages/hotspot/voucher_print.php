@@ -1,6 +1,6 @@
 <?php
 /**
- * Cetak voucher dengan template Default / Thermal / Small (Settings > Template Editor).
+ * Cetak voucher dengan template (Settings > Template Editor). Pasangan: pages/hotspot/voucher_print.js
  * ?id=<.id> atau ?user=<nama>   : satu user (bawaan template Thermal, dari tombol print di daftar user)
  * ?ids=a,b / POST ids[]          : user yang dicentang
  * ?profile= / ?comment= / ?q=    : semua user hasil saringan
@@ -66,13 +66,13 @@ header('X-Frame-Options: SAMEORIGIN');
 <meta http-equiv="pragma" content="no-cache" />
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style><?= vtpl_page_css() ?>
-.noprint{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;margin:0 0 8px;background:#f4f7fa;border-bottom:1px solid #dde3ea;font:13px system-ui,sans-serif}
-.noprint a,.noprint button{font:inherit;padding:5px 11px;border-radius:6px;border:1px solid #c9d3de;background:#fff;color:#1f2d3a;text-decoration:none;cursor:pointer}
-.noprint .on{background:#1b76ad;border-color:#1b76ad;color:#fff}.noprint .pr{background:#1b76ad;border-color:#1b76ad;color:#fff;font-weight:600}
-.noprint span{color:#6b7a89;margin-left:auto}
-.noprint select{font:inherit;padding:5px 8px;border-radius:6px;border:1px solid #c9d3de;background:#fff;color:#1f2d3a;min-width:180px}
-.noprint b{font-weight:600;color:#6b7a89;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
-.tplerr{margin:12px;padding:10px 12px;border-radius:8px;background:#fde5e2;color:#9b2c20;font:13px system-ui,sans-serif}
+.noprint{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;margin:0 0 8px;background:#f1f5f9;border-bottom:1px solid #e2e8f0;font:13px Inter,system-ui,sans-serif}
+.noprint a,.noprint button{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;text-decoration:none;cursor:pointer}
+.noprint .on{background:#2563eb;border-color:#2563eb;color:#fff}.noprint .pr{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600}
+.noprint span{color:#64748b;margin-left:auto}
+.noprint select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;min-width:180px}
+.noprint b{font-weight:600;color:#64748b;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.tplerr{margin:12px;padding:10px 12px;border-radius:8px;background:#fee2e2;color:#991b1b;font:13px system-ui,sans-serif}
 </style>
 </head>
 <body<?= !$preview && !$err && $users && get('noprint') !== '1' ? ' onload="window.print()"' : '' ?>>
@@ -88,7 +88,7 @@ header('X-Frame-Options: SAMEORIGIN');
         . '<button class="pr" onclick="window.print()">Print ' . count($users) . ' voucher</button><span>Tambah atau ubah template di Settings &rsaquo; Template Editor</span></div>';
 }
 if ($err) { echo '<div class="tplerr">Template ' . h(vtpl_sets()[$set] . ' ' . VTPL_NAMES[$tpl]) . ' tidak bisa dipakai: ' . h($err) . '</div>'; }
-elseif (!$users) { echo '<p class="tplerr" style="background:#f4f7fa;color:#465666">Tidak ada voucher yang dipilih.</p>'; }
+elseif (!$users) { echo '<p class="tplerr" style="background:#f1f5f9;color:#475569">Tidak ada voucher yang dipilih.</p>'; }
 else {
     $seen = [];
     foreach ($users as $i => $u) {

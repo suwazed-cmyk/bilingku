@@ -87,7 +87,7 @@ function vtpl_vars_doc($type = 'default')
 {
     if (isset(VTPL_DOCS[$type])) return ['$logo' => 'URL logo', '$company' => 'Nama usaha (Admin Settings)', '$address' => 'Alamat usaha', '$phone' => 'Telepon usaha',
         '$no' => 'Nomor kwitansi', '$nama' => 'Nama pelanggan', '$user' => 'ID pelanggan (secret)', '$alamat' => 'Alamat pelanggan', '$hp' => 'Nomor WhatsApp',
-        '$paket' => 'Paket / Main Profile', '$tarif' => 'Tarif per bulan', '$months' => 'Jumlah bulan', '$from' => 'Berlaku mulai', '$to' => 'Berlaku sampai',
+        '$paket' => 'Paket / Main Profile', '$tarif' => 'Harga paket per periode', '$months' => 'Jumlah periode (angka)', '$periode' => 'Periode dibayar, mis. 3 bulan / 30 hari', '$from' => 'Berlaku mulai', '$to' => 'Berlaku sampai',
         '$paid_at' => 'Tanggal bayar', '$method' => 'Cara bayar', '$due' => 'Jatuh Tempo', '$total' => 'Jumlah (berformat)', '$gettotal' => 'Jumlah tanpa format',
         '$late' => 'yes = lewat jatuh tempo', '$date' => 'Tanggal cetak'];
     return ['$logo' => 'URL logo hotspot', '$hotspotname' => 'Nama hotspot', '$username' => 'Username / kode voucher', '$password' => 'Password',
@@ -132,6 +132,8 @@ function vtpl_check($src)
         T_IS_EQUAL, T_IS_NOT_EQUAL, T_IS_IDENTICAL, T_IS_NOT_IDENTICAL, T_IS_SMALLER_OR_EQUAL, T_IS_GREATER_OR_EQUAL,
         T_BOOLEAN_AND, T_BOOLEAN_OR, T_LOGICAL_AND, T_LOGICAL_OR, T_CONCAT_EQUAL, T_PLUS_EQUAL, T_MINUS_EQUAL, T_MUL_EQUAL, T_DIV_EQUAL,
         T_INC, T_DEC, T_INT_CAST, T_DOUBLE_CAST, T_STRING_CAST, T_BOOL_CAST, T_COALESCE];
+    // PHP 8.1+ memberi tanda & token sendiri (bukan karakter tunggal seperti di PHP 7)
+    foreach (['T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG', 'T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG'] as $c) if (defined($c)) $ok[] = constant($c);
     $chars = ';(){}.=+-*/%<>!?:,[]"&|\'';
     $funcs = vtpl_funcs();
     $n = count($tk);

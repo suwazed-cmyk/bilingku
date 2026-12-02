@@ -118,6 +118,9 @@
       var n = Math.max(1, Math.min(120, parseInt(mi.value, 10) || 1));
       var t = due[0] * 12 + due[1] - 1 + n, y = Math.floor(t / 12), m = t % 12 + 1;
       var d = Math.min(jt || due[2], new Date(y, m, 0).getDate());
+      // paket harian: jatuh tempo = dasar (jatuh tempo lama, atau kemarin bila telat) + n x jumlah hari
+      var hari = parseInt(pf.dataset.hari, 10) || 0;
+      if (hari) { var bs = (pf.dataset.base || pf.dataset.due).split('-').map(Number), nd = new Date(bs[0], bs[1] - 1, bs[2] + n * hari); y = nd.getFullYear(); m = nd.getMonth() + 1; d = nd.getDate(); }
       document.getElementById('newdue').textContent = pad(d) + '/' + pad(m) + '/' + y;
       if (!keepAmount) am.value = tarif * n;
       document.getElementById('total').textContent = rupiah(parseFloat(am.value) || 0);

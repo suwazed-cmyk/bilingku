@@ -1,6 +1,9 @@
 <?php
 require __DIR__ . '/inc/core.php';
+ob_start(); // header (redirect, unduhan) tetap bisa dikirim walau halaman sudah mulai menulis
 start_session();
+// backup otomatis harian juga berjalan saat panel dibuka (selain lewat Cron Job cPanel), setelah halaman terkirim
+register_shutdown_function(function () { while (ob_get_level()) @ob_end_flush(); @flush(); if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); try { ab_tick(); } catch (Throwable $e) { error_log('Bilingku backup otomatis: ' . $e->getMessage()); } });
 
 /**
  * Peta halaman: nilai ?p= => berkas di pages/<folder>/<nama>.php
@@ -23,7 +26,7 @@ $routes = [
     'ppp_secrets' => 'ppp/ppp_secrets', 'ppp_profiles' => 'ppp/ppp_profiles', 'ppp_payment' => 'ppp/ppp_payment',
     'ppp_pay' => 'ppp/ppp_pay', 'ppp_user' => 'ppp/ppp_user', 'invoice_print' => 'ppp/invoice_print',
     'ip_pools' => 'ip_pool/ip_pools', 'log' => 'log/log', 'report' => 'report/report',
-    'routers' => 'settings/routers', 'settings' => 'settings/settings',
+    'routers' => 'settings/routers', 'settings' => 'settings/settings', 'telegram' => 'settings/telegram',
     'system' => 'system/system',
     'about' => 'settings/about',
     'notfound' => 'dashboard/notfound',
@@ -52,4 +55,5 @@ function back()
 
 $file = $routes[$p];
 if ($p === 'list' && get('s') === 'ppp_active') $file = 'ppp/ppp_active'; // PPP Active ada di folder ppp
+$PAGE_FILE = $file;
 require ROOT . '/pages/' . $file . '.php';

@@ -1,5 +1,5 @@
 <?php
-/** Settings > Upload Logo: logo yang dipakai template voucher ($logo). */
+/** Settings > Upload Logo: logo yang dipakai template voucher ($logo). Pasangan: pages/settings/uplogo.js */
 $dir = ROOT . '/assets/upload';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (post('act') === 'remove') {
@@ -21,21 +21,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 $logo = vtpl_logo();
 page_head('Upload Logo');
-?>
-<div class="split">
-<form method="post" class="card" enctype="multipart/form-data">
-<?= csrf_field() ?>
-<div class="cardhead"><?= icon('save') ?><strong>Upload Logo</strong></div>
-<div class="cardbody">
-<div class="btnrow"><button class="btn primary" name="act" value="upload"><?= icon('save') ?>Upload</button>
-<?php if (strpos($logo, 'upload/') !== false) { ?><button class="btn bad" name="act" value="remove" formnovalidate data-confirm="Hapus logo dan kembali ke logo bawaan?"><?= icon('minus') ?>Remove</button><?php } ?></div>
-<div class="frow"><label for="u_logo">Logo</label><input id="u_logo" name="logo" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required style="height:auto;padding:.4rem .5rem"></div>
-<p class="hint">PNG, JPG, GIF, atau WEBP, paling besar 1 MB. Dipakai sebagai <code>$logo</code> di template voucher.</p>
-</div>
-</form>
-<section class="card">
-<div class="cardhead"><?= icon('eye') ?><strong>Current Logo</strong></div>
-<div class="cardbody" style="text-align:center"><img src="<?= h($logo) ?>" alt="Logo voucher" style="max-width:220px;max-height:160px;border:1px solid var(--line);border-radius:8px;padding:.6rem;background:#fff"></div>
-</section>
-</div>
-<?php page_foot();
+echo '<div class="split"><form method="post" class="card" enctype="multipart/form-data">' . csrf_field() . '<div class="cardhead">' . icon('save') . '<strong>Upload Logo</strong></div><div class="cardbody">';
+echo '<div class="frow"><label for="u_logo">Logo</label><input id="u_logo" name="logo" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required class="bkfile"></div><p class="hint">PNG, JPG, GIF, atau WEBP, paling besar 1 MB. Dipakai sebagai <code>$logo</code> di template voucher.</p>';
+echo '<div class="btnrow formfoot"><span class="spacer"></span>' . (strpos($logo, 'upload/') !== false ? '<button class="btn bad" name="act" value="remove" formnovalidate data-confirm="Hapus logo dan kembali ke logo bawaan?">' . icon('trash') . 'Remove</button>' : '') . '<button class="btn primary" name="act" value="upload">' . icon('up') . 'Upload</button></div></div></form>';
+echo '<section class="card"><div class="cardhead">' . icon('eye') . '<strong>Current Logo</strong></div><div class="cardbody logoprev"><img src="' . h($logo) . '" alt="Logo voucher"></div></section></div>';
+page_foot();

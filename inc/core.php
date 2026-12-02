@@ -5,7 +5,7 @@
  * Jika hosting tidak punya pdo_sqlite, otomatis kembali ke berkas JSON di folder data/.
  */
 define('APP_NAME', 'Bilingku');
-define('APP_VER', '3.5.7');
+define('APP_VER', '4.7.0');
 define('ROOT', dirname(__DIR__));
 define('DATA', ROOT . '/data');
 define('DB_GUARD', "<?php http_response_code(403); exit; ?>\n");
@@ -84,6 +84,21 @@ function db_rename($from, $to)
 {
     if ($pdo = sql()) return $pdo->prepare('UPDATE OR REPLACE docs SET name = ? WHERE name = ?')->execute([$to, $from]);
     return @rename(db_file($from), db_file($to));
+}
+
+/** Nama semua data yang diawali $prefix (mis. "r1_sales_" untuk semua bulan penjualan). */
+function db_names($prefix)
+{
+    $out = [];
+    if ($pdo = sql()) {
+        $st = $pdo->prepare("SELECT name FROM docs WHERE substr(name, 1, ?) = ? ORDER BY name");
+        $st->execute([strlen($prefix), $prefix]);
+        foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $n) $out[] = (string)$n;
+        return $out;
+    }
+    foreach (glob(DATA . '/*.json.php') ?: [] as $f) { $n = basename($f, '.json.php'); if (strpos($n, $prefix) === 0) $out[] = $n; }
+    sort($out);
+    return $out;
 }
 
 /** Semua data untuk backup: nama berkas => isi (format data/*.json.php, sama dengan versi lama). */
@@ -243,7 +258,7 @@ function session_sweep()
 function asset_url($name)
 {
     $m = (int)@filemtime(ROOT . '/assets/' . $name);
-    return 'asset.php?f=' . rawurlencode($name) . '&amp;v=' . ($m ?: APP_VER);
+    return 'assets/' . rawurlencode($name) . '?v=' . ($m ? base_convert((string)$m, 10, 36) : APP_VER);
 }
 
 /** Versi aset (CSS/JS) dari waktu ubah berkasnya, supaya browser otomatis memuat yang baru tanpa menaikkan APP_VER. */
@@ -373,9 +388,17 @@ function bulan($ym)
 
 function tgl($ymd)
 {
-    $t = strtotime((string)$ymd);
-    return $t ? date('d/m/Y', $t) : '';
+    return preg_match('/^(\d{4})-(\d{2})-(\d{2})/', (string)$ymd, $m) ? "$m[3]/$m[2]/$m[1]" : '';
 }
+
+/** Tanggal Y-m-d sebagai detik UTC (tanggal kalender murni, tidak terpengaruh zona waktu); null bila bukan tanggal. */
+function ymd_utc($ymd)
+{
+    return preg_match('/^(\d{4})-(\d{2})-(\d{2})/', (string)$ymd, $m) ? gmmktime(0, 0, 0, (int)$m[2], (int)$m[3], (int)$m[1]) : null;
+}
+function days_in_month($y, $m) { return (int)gmdate('t', gmmktime(0, 0, 0, (int)$m, 1, (int)$y)); }
+function intv($v) { return (int)trim((string)$v); }
+function floatv($v) { return (float)trim((string)$v); }
 
 function valid_period($p) { return preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string)$p) ? $p : date('Y-m'); }
 
@@ -630,7 +653,7 @@ function hs_onlogin_mk($profile, $mode, $price, $validity, $sprice, $lock)
         . strtr($tpl, ['%M%' => $mode[0] === 'n' ? 'N' : 'R', '%V%' => $validity]);
     if (substr($mode, -1) === 'c') {
         $s .= '; :local mac $"mac-address"; :local time [/system clock get time ]; /system script add name="$date-|-$time-|-$user-|-' . $price
-            . '-|-$address-|-$mac-|-' . $validity . '-|-' . $profile . '-|-$comment" owner="$month$year" source="$month$year" comment="mikhmon"';
+            . '-|-$address-|-$mac-|-' . $validity . '-|-' . $profile . '-|-$comment" owner="$month$year" source="$month$year" comment="' . sale_cmt() . '"';
     }
     if ($lock) $s .= '; ' . $lockCmd;
     return $s . '}}';
@@ -713,7 +736,7 @@ function hs_mon_ensure($install = true)
  */
 function hs_profile_health($p, $monOk)
 {
-    $ol = (string)($p['on-login'] ?? '');
+    $ol = notif_strip($p['on-login'] ?? '');
     $m = hs_meta($ol);
     if ($m['mode'] === 'none') {
         if ($ol !== '' && strpos($ol, 'noexp') === false && strpos($ol, ':put (",') !== 0) return ['bad', 'Script on-login tidak dikenali. Save ulang profil ini untuk memperbaikinya.'];
@@ -725,7 +748,7 @@ function hs_profile_health($p, $monOk)
     $plain = hs_onlogin((string)$p['name'], $m['mode'], $m['price'], $m['validity'], $m['sprice'], $m['lock'], true);
     $olt = rtrim($ol);
     // profil dari versi panel sebelumnya (penanda "bilingku") dibandingkan setelah labelnya disamakan; tetap berfungsi
-    if ($mk) $olt = strtr($olt, [',,bilingku,' => ',,mikhmon,', 'comment="bilingku"' => 'comment="mikhmon"']);
+    if ($mk) $olt = strtr($olt, [',,bilingku,' => ',,mikhmon,', 'comment="bilingku"' => 'comment="' . sale_cmt() . '"']);
     if ($want !== null && $want !== $olt && $plain !== $olt) return ['bad', 'Script on-login berbeda dari seharusnya (versi lama atau diubah manual). Save ulang profil ini untuk memperbaikinya.'];
     if (!$monOk) return ['bad', 'Expire Monitor di router tidak lengkap, voucher tidak akan kedaluwarsa. Save profil ini untuk memasangnya.'];
     if ($mk) return ['ok', 'Script OK (format versi sebelumnya). Save ulang profil ini supaya memakai format terbaru' . ($want !== $olt ? ' dan voucher bernama angka saja (mis. 2356) ikut tercatat.' : '.')];
@@ -751,7 +774,14 @@ function sales_sync()
     $lock = @fopen(DATA . '/' . rkey('sync') . '.lock', 'c');
     if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) { fclose($lock); return 0; } // sinkron lain sedang berjalan
     $meta = db_load(rkey('sync')); $meta['at'] = time(); db_save(rkey('sync'), $meta);
+    $GLOBALS['ROS_ERR'] = '';
     $all = rq('/system/script/print', ['?comment=mikhmon', '?comment=bilingku', '?#|', '?comment=bilingku-sale', '?#|', '.proplist' => '.id,name,comment']);
+    if (!empty($GLOBALS['ROS_ERR'])) { if ($lock) { flock($lock, LOCK_UN); fclose($lock); } return -1; }
+    $compat = mk_compat();
+    sale_cmt_apply();
+    ar_apply();
+    notif_apply();
+    ppp_script_refresh();
     $by = []; $ids = []; $new = 0;
     foreach ($all as $r) {
         $p = explode('-|-', (string)($r['name'] ?? ''));
@@ -761,7 +791,9 @@ function sales_sync()
             'k' => substr(md5($r['name']), 0, 12), 'd' => $d, 't' => $p[1], 'u' => $p[2], 'a' => (float)$p[3],
             'ip' => $p[4], 'mac' => $p[5], 'v' => $p[6], 'pr' => $p[7], 'c' => isset($p[8]) ? $p[8] : '',
         ];
-        if (($r['comment'] ?? '') === 'bilingku-sale') $ids[] = $r['.id'];
+        // dibersihkan dari router setelah tersimpan: "bilingku-sale" selalu; lainnya bila tidak kompatibel Mikhmon
+        // (Kompatibel Mikhmon: catatan lama dihapus oleh scheduler hapus otomatis di router, ar_script)
+        if (($r['comment'] ?? '') === 'bilingku-sale' || !$compat) $ids[] = $r['.id'];
     }
     foreach ($by as $ym => $list) {
         $cur = db_load(rkey('sales_' . $ym));
@@ -893,10 +925,10 @@ function add_months($ymd, $n, $day = 0)
     return sprintf('%04d-%02d-%02d', $y, $m, $d);
 }
 
-function days_until($ymd) { return (int)round((strtotime($ymd) - strtotime(date('Y-m-d'))) / 86400); }
+function days_until($ymd) { $a = ymd_utc($ymd); $b = ymd_utc(date('Y-m-d')); return ($a === null || $b === null) ? 0 : (int)round(($a - $b) / 86400); }
 
 /** Tanggal router mulai mengisolir: sehari setelah jatuh tempo. */
-function iso_date($c) { return date('Y-m-d', strtotime($c['due'] . ' +1 days')); }
+function iso_date($c) { return date_add_days($c['due'] ?? '', 1); }
 
 function is_billed($c) { return !empty($c['tagih']) && !empty($c['due']); }
 function is_late($c) { return !empty($c['manual_iso']) || (is_billed($c) && date('Y-m-d') >= iso_date($c)); }
@@ -913,9 +945,10 @@ function bill_state($c)
 }
 
 /** Berapa bulan yang harus dibayar supaya jatuh tempo kembali di depan hari ini (minimal 1). */
+/** Jumlah periode yang perlu dibayar supaya aktif lagi. Harian selalu 1: setelah telat, masa aktif dihitung dari hari bayar. */
 function months_owed($c)
 {
-    if (!is_billed($c)) return 1;
+    if (!is_billed($c) || per_days($c)) return 1;
     $n = 1; $today = date('Y-m-d');
     while ($n < 120 && add_months($c['due'], $n, $c['jt'] ?? 0) < $today) $n++;
     return $n;
@@ -965,13 +998,6 @@ function ros_date_fmt($ymd)
 
 function ros_str($s) { return addcslashes((string)$s, "\"\\$"); }
 
-/** Script yang dijalankan scheduler: pindahkan ke paket isolir dan putuskan koneksinya. */
-function ppp_iso_event_v2($user, $iso)
-{
-    $u = ros_str($user); $i = ros_str($iso);
-    return ':local s [/ppp secret find where name="' . $u . '"]; :if ([:len $s] > 0) do={ :if ([/ppp secret get $s profile] != "' . $i . '") do={ '
-        . '/ppp secret set $s profile="' . $i . '"; /ppp active remove [find where name="' . $u . '"] } }';
-}
 
 function ppp_kick($user)
 {
@@ -997,66 +1023,7 @@ function ppp_ensure_iso()
     return $done[$k] = rdo('/ppp/profile/add', ['name' => $iso, 'rate-limit' => '128k/128k', 'address-list' => 'isolir', 'comment' => $cmt]);
 }
 
-/**
- * Samakan router dengan data tagihan satu pelanggan:
- * profil secret (paket pilihan atau paket isolir) dan scheduler "iso-<pengguna>"
- * yang mengisolir otomatis saat jatuh tempo terlewati.
- * $sec = baris secret (.id, profile), $sch = baris scheduler (.id, start-date, on-event) bila sudah diambil.
- */
-function ppp_sync_v2($user, $sec = null, $sch = false)
-{
-    if (!ros()) return false;
-    $cs = db_load(rkey('customers'));
-    $c = isset($cs[$user]) ? $cs[$user] : [];
-    if ($sec === null) { $r = rq('/ppp/secret/print', ['?name' => $user, '.proplist' => '.id,profile']); $sec = $r ? $r[0] : null; }
-    if ($sch === false) { $r = rq('/system/scheduler/print', ['?name' => 'iso-' . $user, '.proplist' => '.id,start-date,on-event']); $sch = $r ? $r[0] : null; }
-    if (!$sec) { if ($sch) rdo('/system/scheduler/remove', ['.id' => $sch['.id']], true); return false; }
 
-    $iso = (string)setting('isolir_profile');
-    $late = is_late($c);
-    if ($late && !ppp_ensure_iso()) return false;
-    $paket = !empty($c['paket']) ? $c['paket'] : ($sec['profile'] !== $iso ? $sec['profile'] : '');
-    $want = $late ? $iso : $paket;
-    if ($want !== '' && $sec['profile'] !== $want) {
-        if (!rdo('/ppp/secret/set', ['.id' => $sec['.id'], 'profile' => $want])) return false;
-        ppp_kick($user);
-    }
-
-    if (is_billed($c) && $iso !== '') {
-        $p = ['start-date' => ros_date_fmt(iso_date($c)), 'start-time' => '00:00:30', 'interval' => '1d',
-              'on-event' => ppp_iso_event($user, $iso), 'comment' => 'bilingku-iso'];
-        if (!$sch) rdo('/system/scheduler/add', ['name' => 'iso-' . $user] + $p);
-        elseif (($sch['start-date'] ?? '') !== $p['start-date'] || ($sch['on-event'] ?? '') !== $p['on-event']) rdo('/system/scheduler/set', ['.id' => $sch['.id']] + $p);
-    } elseif ($sch) {
-        rdo('/system/scheduler/remove', ['.id' => $sch['.id']], true);
-    }
-
-    if ($c || $late) {
-        $c['isolated'] = $late ? 1 : 0;
-        if ($paket !== '' && empty($c['paket'])) $c['paket'] = $paket;
-        $cs[$user] = $c;
-        customers_save($cs);
-    }
-    return true;
-}
-
-/** Samakan semua pelanggan sekaligus; kembalikan jumlah pelanggan yang diperiksa. */
-function ppp_sync_all_v2()
-{
-    if (!ros()) return -1;
-    $secs = []; $schs = [];
-    foreach (rq('/ppp/secret/print', ['.proplist' => '.id,name,profile']) as $s) $secs[$s['name']] = $s;
-    foreach (rq('/system/scheduler/print', ['?comment' => 'bilingku-iso', '.proplist' => '.id,name,start-date,on-event']) as $s) $schs[substr($s['name'], 4)] = $s;
-    $n = 0;
-    foreach (array_keys(customers()) as $u) {
-        if (!isset($secs[$u])) continue;
-        ppp_sync($u, $secs[$u], isset($schs[$u]) ? $schs[$u] : null);
-        unset($schs[$u]);
-        $n++;
-    }
-    foreach ($schs as $s) rdo('/system/scheduler/remove', ['.id' => $s['.id']], true);   // scheduler tanpa pelanggan
-    return $n;
-}
 
 /** Catat pembayaran $months bulan: jatuh tempo maju, isolir dibuka bila sudah tidak menunggak. */
 function pay_add($user, $months, $amount, $method, $date)
@@ -1064,16 +1031,18 @@ function pay_add($user, $months, $amount, $method, $date)
     $cs = customers();
     if (!isset($cs[$user]) || !is_billed($cs[$user])) return null;
     $c = $cs[$user]; $months = max(1, min(120, (int)$months));
-    $pays = payments(); $seq = 0; $pre = 'KW-' . date('Ym', strtotime($date)) . '-';
+    $pays = payments(); $seq = 0; $pre = 'KW-' . substr((string)$date, 0, 4) . substr((string)$date, 5, 2) . '-';
     foreach ($pays as $p) if (strpos($p['no'], $pre) === 0) $seq = max($seq, (int)substr($p['no'], -4));
     $id = bin2hex(random_bytes(5));
-    $to = add_months($c['due'], $months, $c['jt'] ?? 0);
+    $to = next_due($c, $months, $date);
+    // from = jatuh tempo sebelum bayar (dipakai saat pembatalan); start = awal periode yang dibayar (kwitansi)
     $pays[$id] = ['id' => $id, 'no' => $pre . sprintf('%04d', $seq + 1), 'user' => $user,
-        'nama' => !empty($c['nama']) ? $c['nama'] : $user, 'paket' => $c['paket'] ?? '', 'months' => $months, 'amount' => (float)$amount,
-        'from' => $c['due'], 'to' => $to, 'paid_at' => $date, 'method' => $method];
+        'nama' => !empty($c['nama']) ? $c['nama'] : $user, 'paket' => $c['paket'] ?? '', 'months' => $months, 'days' => per_days($c), 'amount' => (float)$amount,
+        'from' => $c['due'], 'start' => period_start($c, $date), 'to' => $to, 'paid_at' => $date, 'method' => $method];
     $cs[$user]['due'] = $to;
     if (!db_save(rkey('payments'), $pays) || !customers_save($cs)) return null;
     ppp_sync($user, null, false, true);
+    tg_notify('pay', ['Pembayaran PPPoE', 'Pelanggan: ' . $pays[$id]['nama'] . ' (' . $user . ')', 'Paket: ' . ($pays[$id]['paket'] ?: '-'), 'Jumlah: ' . money($pays[$id]['amount']) . ' (' . per_txt($c, $months) . ')', 'Aktif sampai: ' . tgl($to), 'Cara bayar: ' . $method]);
     return $pays[$id];
 }
 
@@ -1106,127 +1075,21 @@ function wa_link($c, $amount)
 
 /* ---------- tampilan ---------- */
 
-function nav_items_v2()
-{
-    return [
-        '' => [['dashboard', 'Dasbor', []]],
-        'Hotspot' => [
-            ['hs_users', 'Voucher', []], ['hs_profiles', 'Profil voucher', []],
-            ['list', 'Sedang aktif', ['s' => 'hs_active']], ['list', 'Host', ['s' => 'hs_hosts']],
-            ['list', 'IP binding', ['s' => 'hs_bindings']], ['list', 'Cookie', ['s' => 'hs_cookies']],
-        ],
-        'PPPoE' => [
-            ['ppp_secrets', 'Pelanggan', []], ['payments', 'Pembayaran', []], ['ppp_profiles', 'Paket', []],
-            ['list', 'Sedang aktif', ['s' => 'ppp_active']],
-        ],
-        'Lainnya' => [
-            ['report', 'Laporan', []], ['log', 'Log router', []], ['routers', 'Router', []], ['settings', 'Pengaturan', []],
-        ],
-    ];
-}
 
-function flashes()
-{
-    if (empty($_SESSION['flash'])) return '';
-    $o = '';
-    foreach ($_SESSION['flash'] as $f) {
-        $o .= '<div class="msg ' . h($f[0]) . '" role="status"><span>' . h($f[1]) . '</span>';
-        if (!empty($f[2])) $o .= '<a class="msglink" target="_blank" href="' . h($f[2][1]) . '">' . h($f[2][0]) . '</a>';
-        $o .= '</div>';
-    }
-    unset($_SESSION['flash']);
-    return $o;
-}
 
-/**
- * Kepala halaman. $actions = tombol di kanan judul (HTML), $back = [label, url] untuk halaman formulir.
- */
-function page_head_v2($title, $actions = '', $back = null)
-{
-    static $parent = ['hs_generate' => 'hs_users', 'ppp_pay' => 'ppp_secrets'];
-    $p = get('p', 'dashboard'); $s = get('s');
-    if (isset($parent[$p])) $p = $parent[$p];
-    $r = router(); $rs = routers();
-    header('Content-Type: text/html; charset=utf-8');
-    header('X-Frame-Options: SAMEORIGIN');
-    echo '<!doctype html><html lang="id" translate="no" class="notranslate"><head><link rel="icon" type="image/svg+xml" href="assets/favicon.svg"><meta name="google" content="notranslate"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
-    echo '<title>' . h($title) . ' — ' . APP_NAME . '</title><link rel="stylesheet" href="' . asset_url('style.css') . '"></head><body>';
-    echo '<input type="checkbox" id="navtoggle" hidden><label for="navtoggle" class="scrim" aria-hidden="true"></label>';
-    echo '<aside class="side"><a class="brand" href="' . url() . '">' . APP_NAME . '</a>';
-    if ($rs) {
-        $state = ros(null, true);
-    if ($state === null) $state = ros_last();                // halaman tanpa koneksi: pakai status terakhir
-        echo '<form method="post" action="' . h(url('routers')) . '" class="rsel">' . csrf_field() . '<input type="hidden" name="act" value="select">'
-            . '<input type="hidden" name="back" value="' . h($_SERVER['QUERY_STRING'] ?? '') . '">'
-            . '<span class="dot ' . ($state === null ? '' : ($state ? 'up' : 'down')) . '" title="' . ($state === null ? 'Router' : ($state ? 'Router terhubung' : 'Router tidak terhubung')) . '"></span>'
-            . '<select name="id" aria-label="Router yang dipakai" onchange="this.form.submit()">';
-        foreach ($rs as $id => $x) echo '<option value="' . h($id) . '"' . ($r && $r['id'] === (string)$id ? ' selected' : '') . '>' . h($x['name']) . '</option>';
-        echo '</select></form>';
-    }
-    echo '<nav aria-label="Menu utama">';
-    foreach (nav_items() as $group => $items) {
-        if ($group !== '') echo '<div class="navgroup">' . h($group) . '</div>';
-        foreach ($items as $it) {
-            $on = $it[0] === $p && (!isset($it[2]['s']) || $it[2]['s'] === $s);
-            echo '<a href="' . h(url($it[0], $it[2])) . '"' . ($on ? ' class="on" aria-current="page"' : '') . '>' . h($it[1]) . '</a>';
-        }
-    }
-    echo '</nav><form method="post" action="' . h(url('login')) . '" class="logout">' . csrf_field()
-        . '<span>' . h($_SESSION['auth'] ?? '') . '</span><button name="act" value="logout" class="linkbtn">Keluar</button></form></aside>';
-    echo '<main><header class="top"><label for="navtoggle" class="burger" aria-label="Buka menu"><span></span></label>';
-    echo '<div class="crumb">';
-    if ($back) echo '<a href="' . h($back[1]) . '">' . h($back[0]) . '</a><span aria-hidden="true">/</span>';
-    echo '<h1>' . h($title) . '</h1></div>';
-    if ($actions !== '') echo '<div class="pageactions">' . $actions . '</div>';
-    echo '</header><div class="content">' . flashes();
-}
 
-function page_foot_v2()
-{
-    echo '</div></main><script src="' . asset_url('app.js') . '"></script></body></html>';
-}
 
-/** Menu aksi baris tabel (tombol titik tiga). $items = potongan HTML tiap aksi. */
-function row_menu($items)
-{
-    $items = array_filter($items);
-    if (!$items) return '';
-    return '<details class="menu"><summary aria-label="Aksi lain"><i></i></summary><div class="menulist">' . implode('', $items) . '</div></details>';
-}
 
-/** Halaman yang butuh router: hentikan dengan pesan jelas bila tidak terhubung. */
-function need_ros($title)
-{
-    $a = ros();
-    if ($a) return $a;
-    page_head($title);
-    $err = isset($GLOBALS['ROS_ERR']) ? $GLOBALS['ROS_ERR'] : 'Router tidak terhubung';
-    echo '<div class="empty"><p class="emptytitle">' . h($err) . '</p>';
-    if (router()) {
-        echo '<p>Periksa: service <em>api</em> aktif di router (IP &rarr; Services), alamat dan port bisa dijangkau dari hosting, serta nama pengguna dan kata sandi benar.</p>';
-    }
-    echo '<p><a class="btn" href="' . url('routers') . '">Periksa router</a></p></div>';
-    page_foot();
-    exit;
-}
 
-function opt($val, $cur, $label = null)
-{
-    return '<option value="' . h($val) . '"' . ((string)$val === (string)$cur ? ' selected' : '') . '>' . h($label === null ? $val : $label) . '</option>';
-}
 
-function badge($text, $cls = '') { return '<span class="badge ' . $cls . '">' . h($text) . '</span>'; }
 
-function confirm_btn($label, $act, $fields, $ask = '', $cls = 'linkbtn')
-{
-    $o = '<form method="post" class="inline"' . ($ask !== '' ? ' data-confirm="' . h($ask) . '"' : '') . '>' . csrf_field()
-        . '<input type="hidden" name="act" value="' . h($act) . '">';
-    foreach ($fields as $k => $v) $o .= '<input type="hidden" name="' . h($k) . '" value="' . h($v) . '">';
-    return $o . '<button class="' . $cls . '">' . h($label) . '</button></form>';
-}
 
 require __DIR__ . '/v3.php';
 require __DIR__ . '/voucher.php';
+require __DIR__ . '/ui.php';
+require __DIR__ . '/v4.php';
+require __DIR__ . '/sysops.php';
+require __DIR__ . '/passwd.php';
 
 /* ---------- Panel utama (ACS NETMAP Panel) ---------- */
 
