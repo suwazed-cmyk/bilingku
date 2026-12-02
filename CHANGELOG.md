@@ -2,6 +2,13 @@
 
 Garis besar setiap versi. Panel utama menampilkan poin-poin ini sebelum memperbarui.
 
+## 4.8.0
+- Tampilan baru mengikuti desain bersama gk-ui: sidebar navy dengan kelompok menu, header (pencarian di halaman, muat ulang, tema terang/gelap, bahasa, menu pengguna dengan Kembali ke panel), baris judul dengan tombol utama di kanan, lebar konten sama di semua halaman, tampilan menyesuaikan lebar layar tanpa geser ke samping
+- Bahasa tampilan English (bawaan) dan Bahasa Indonesia, dipilih di header atau halaman masuk dan diingat di browser; semua menu, tombol, tabel, pop-up, dan pesan dari server ikut berganti
+- Setiap tombol yang mengubah data menampilkan pop-up konfirmasi lalu pop-up hasil; notifikasi lonceng diganti kartu "Perlu diperhatikan" di Dasbor
+- Dasbor hanya berisi ringkasan: KPI, hal yang perlu diperhatikan, router (sumber daya dan traffic), serta kartu ringkasan per halaman yang menautkan ke halamannya
+- Tampilan cetak voucher, kwitansi, dan tagihan tidak berubah
+
 ## 4.7.0
 - Pemasangan mandiri sekali jalan: install.sh (Node.js 22, layanan systemd, firewall, HTTPS otomatis dengan Caddy bila diisi domain) dan perintah server bilingku (status, update, restart, logs, backup)
 - Admin Settings: Pembaruan (periksa dan perbarui dari GitHub, aplikasi menyala ulang sendiri) dan Backup Otomatis harian (simpan 3–30 backup terakhir, unduh/hapus dari daftar)
