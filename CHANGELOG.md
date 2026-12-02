@@ -2,6 +2,9 @@
 
 Garis besar setiap versi. Panel utama menampilkan poin-poin ini sebelum memperbarui.
 
+## 4.8.6
+- Kartu router di halaman Router diperkecil agar seukuran kartu lain di panel
+
 ## 4.8.5
 - Halaman Router: kartu router baru yang lebih lega (nama, alamat, status VPN berwarna, kotak Sesi dan Hotspot, tombol Connect besar dengan Edit dan Hapus) serta kartu Tambah Router bergaris putus-putus
 

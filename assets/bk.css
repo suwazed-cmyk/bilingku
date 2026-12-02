@@ -415,36 +415,36 @@ dialog.cfm .cfm-msg{color:var(--text-2);font-size:13.5px;line-height:1.55;white-
 .dpk-foot button:hover{background:var(--surface-2)}
 
 /* ---------- halaman: router ---------- */
-.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:20px}
-.rcard{display:flex;flex-direction:column;gap:16px;padding:22px 24px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 1px 3px rgba(15,23,42,.06);transition:box-shadow .15s,border-color .15s;min-width:0}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.rcard{display:flex;flex-direction:column;gap:12px;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);transition:box-shadow .15s,border-color .15s;min-width:0}
 .rcard:hover{border-color:var(--primary-line);box-shadow:0 0 0 3px var(--primary-50)}
-.rcard .rt{display:flex;align-items:flex-start;gap:12px}
+.rcard .rt{display:flex;align-items:flex-start;gap:10px}
 .rcard .nm{flex:1;min-width:0}
-.rcard .nm strong{display:block;font-size:17px;font-weight:700;letter-spacing:-.01em;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rcard .nm small{display:block;margin-top:3px;font-size:13px;color:var(--muted);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rbadge{display:inline-flex;align-items:center;gap:8px;flex:none;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);font-size:13px;font-weight:600;white-space:nowrap}
-.rbadge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.rcard .nm strong{display:block;font-size:14px;font-weight:650;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcard .nm small{display:block;margin-top:1px;font-size:12px;color:var(--muted);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbadge{display:inline-flex;align-items:center;gap:6px;flex:none;height:22px;padding:0 9px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);font-size:11.5px;font-weight:600;white-space:nowrap}
+.rbadge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint)}
 .rbadge.ok{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok)}
 .rbadge.ok::before{background:var(--ok-dot)}
 .rbadge.bad{background:var(--bad-bg);border-color:var(--bad-line);color:var(--bad)}
 .rbadge.bad::before{background:var(--bad-dot)}
-.rcard .ri{display:flex;flex-direction:column;gap:8px;margin:0;padding:12px 18px;border:1px solid var(--surface-2);border-radius:10px;background:var(--bg);font-size:14px}
+.rcard .ri{display:flex;flex-direction:column;gap:5px;margin:0;padding:8px 12px;border:1px solid var(--surface-2);border-radius:var(--radius-sm);background:var(--bg);font-size:12.5px}
 .rcard .ri>div{display:flex;justify-content:space-between;gap:12px;min-width:0}
 .rcard .ri dt{color:var(--muted)}
-.rcard .ri dd{margin:0;font-weight:650;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rcard .ra{display:flex;gap:12px;align-items:center;margin-top:2px}
+.rcard .ri dd{margin:0;font-weight:600;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rcard .ra{display:flex;gap:8px;align-items:center}
 .rcard .ra form{margin:0}
 .rcard .ra form.go{flex:1}
-.rcard .ra .go .btn{width:100%;height:46px;border-radius:10px;font-size:16px;font-weight:650}
-.rcard .ra .icbtn{width:44px;height:44px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text-2)}
+.rcard .ra .go .btn{width:100%}
+.rcard .ra .icbtn{width:34px;height:34px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);color:var(--text-2)}
 .rcard .ra .icbtn:hover{background:var(--surface-2)}
 .rcard .ra .icbtn.bad{color:var(--bad)}
-.rcard .ra .icbtn .ic{width:19px;height:19px}
-.rcard.radd{align-items:center;justify-content:center;gap:4px;border:1.5px dashed var(--border-strong);background:var(--bg);box-shadow:none;color:var(--muted);min-height:200px;text-align:center}
+.rcard .ra .icbtn .ic{width:16px;height:16px}
+.rcard.radd{align-items:center;justify-content:center;gap:2px;border:1.5px dashed var(--border-strong);background:var(--bg);box-shadow:none;color:var(--muted);min-height:150px;text-align:center}
 .rcard.radd:hover{color:var(--primary);border-color:var(--primary);text-decoration:none}
-.rcard.radd .ic{width:20px;height:20px;margin-bottom:10px}
-.rcard.radd b{font-size:17px;font-weight:650}
-.rcard.radd small{font-size:13px;color:var(--faint)}
+.rcard.radd .ic{width:18px;height:18px;margin-bottom:6px}
+.rcard.radd b{font-size:14px;font-weight:650}
+.rcard.radd small{font-size:12px;color:var(--faint)}
 
 /* ---------- halaman: pengaturan / backup ---------- */
 .bkban{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:var(--radius-sm);background:var(--primary-50);border:1px solid var(--primary-line);color:var(--text);margin:0 0 14px}
