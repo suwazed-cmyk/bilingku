@@ -16,14 +16,14 @@ function calc(){var tot=0,bad=false;lines.forEach(function(l){var k=parseInt(l.m
 function mk(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
 function cell(t,cls){return mk('td',cls||'',t);}
 function build(){box.textContent='';lines=[];var wrap=mk('div','tablewrap'),t=mk('table','grid-t'),hr=mk('tr');t.id='paysel';
-['No','Pelanggan','Profile','Tarif','Jatuh tempo','Bulan dibayar','Subtotal',''].forEach(function(h,i){hr.appendChild(mk('th',(i===3||i===6)?'r':'',h));});
+['No','Pelanggan','Profile','Harga','Jatuh tempo','Periode dibayar','Subtotal',''].forEach(function(h,i){hr.appendChild(mk('th',(i===3||i===6)?'r':'',h));});
 var hd=mk('thead');hd.appendChild(hr);t.appendChild(hd);var tb=mk('tbody');
 checked().forEach(function(r,i){var u=r.getAttribute('data-u');if(!(u in months))months[u]=r.getAttribute('data-owed')||'1';
 var tr=mk('tr');tr.appendChild(cell(String(i+1)));var nc=cell(r.getAttribute('data-nm'));tr.appendChild(nc);
 tr.appendChild(cell(r.getAttribute('data-pk')));tr.appendChild(cell(r.getAttribute('data-tf'),'r'));tr.appendChild(cell(r.getAttribute('data-due')));
 var bc=mk('td'),st=mk('div','mstep'),mn=mk('button','',String.fromCharCode(8722)),pl=mk('button','','+'),mi=mk('input','pm'),hid=mk('input');
-mn.type='button';pl.type='button';mn.setAttribute('aria-label','Kurangi bulan');pl.setAttribute('aria-label','Tambah bulan');
-hid.type='hidden';hid.name='users[]';hid.value=u;mi.type='number';mi.name='m['+u+']';mi.min=1;mi.max=120;mi.value=months[u];mi.setAttribute('aria-label','Jumlah bulan');
+mn.type='button';pl.type='button';mn.setAttribute('aria-label','Kurangi periode');pl.setAttribute('aria-label','Tambah periode');
+hid.type='hidden';hid.name='users[]';hid.value=u;mi.type='number';mi.name='m['+u+']';mi.min=1;mi.max=120;mi.value=months[u];mi.setAttribute('aria-label','Jumlah periode');
 function set(k){k=Math.max(1,Math.min(120,k||1));mi.value=k;months[u]=String(k);calc();}
 mn.addEventListener('click',function(){set((parseInt(mi.value,10)||1)-1);});pl.addEventListener('click',function(){set((parseInt(mi.value,10)||0)+1);});
 mi.addEventListener('input',function(){months[u]=mi.value;calc();});

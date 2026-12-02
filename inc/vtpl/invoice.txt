@@ -32,7 +32,7 @@
 <?php } ?>
     <tr><th>Paket</th><td><?= $paket ?></td></tr>
     <tr><th>Tarif</th><td><?= $tarif ?> per bulan</td></tr>
-    <tr><th>Tagihan</th><td><?= $months ?> bulan</td></tr>
+    <tr><th>Tagihan</th><td><?= $periode ?></td></tr>
     <tr><th>Jatuh Tempo</th><td><?= $due ?></td></tr>
     <tr class="total"><th>Jumlah</th><td><?= $total ?></td></tr>
   </table>

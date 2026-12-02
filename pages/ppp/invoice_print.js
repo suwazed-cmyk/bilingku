@@ -1,18 +1,18 @@
 // Cetak kwitansi (?pay=ID) atau tagihan berjalan (?user=NAMA) memakai template Kwitansi / Tagihan PPP
 "use strict";
 module.exports = async function (C) {
-  const { X, h, get, post, echo, header, customers, payments, money, setting, tgl, date, today, months_owed, add_months, days_until, is_billed, vtpl_logo, vtpl_get, vtpl_check, vtpl_run, VTPL_DOCS, floatv, intv } = C;
+  const { X, h, get, post, echo, header, customers, payments, tarif: tarifOf, per_txt, next_due, money, setting, tgl, date, today, months_owed, add_months, days_until, is_billed, vtpl_logo, vtpl_get, vtpl_check, vtpl_run, VTPL_DOCS, floatv, intv } = C;
   const cs = customers();
   const preview = X().method === "POST" && post("act") === "preview";
   const base = { logo: vtpl_logo(), company: h(setting("company")), address: h(setting("address")), phone: h(setting("phone")), date: h(tgl(today())) };
   const receiptVars = (p) => {
     const c = cs[p.user] || {};
-    return Object.assign({}, base, { no: h(p.no), nama: h(p.nama), user: h(p.user), alamat: h(c.alamat || ""), hp: h(c.hp || ""), paket: h(p.paket), tarif: h(c.tarif ? money(c.tarif) : ""), months: intv(p.months), from: h(tgl(p.from)), to: h(tgl(p.to)), paid_at: h(tgl(p.paid_at)), method: h(p.method), due: h(c.due ? tgl(c.due) : ""), total: h(money(p.amount)), gettotal: String(Math.trunc(+p.amount || 0)), late: "no" });
+    return Object.assign({}, base, { no: h(p.no), nama: h(p.nama), user: h(p.user), alamat: h(c.alamat || ""), hp: h(c.hp || ""), paket: h(p.paket), tarif: h(money(floatv(p.amount) / Math.max(1, intv(p.months)))), months: intv(p.months), periode: h(intv(p.days) ? (intv(p.months) > 1 ? intv(p.months) + " × " : "") + intv(p.days) + " hari" : Math.max(1, intv(p.months)) + " bulan"), from: h(tgl(p.start || p.from)), to: h(tgl(p.to)), paid_at: h(tgl(p.paid_at)), method: h(p.method), due: h(c.due ? tgl(c.due) : ""), total: h(money(p.amount)), gettotal: String(Math.trunc(+p.amount || 0)), late: "no" });
   };
   const invoiceVars = (u, c) => {
     const n = months_owed(c);
-    const t = floatv(c.tarif) * n;
-    return Object.assign({}, base, { no: h(u), nama: h((c.nama || "") !== "" ? c.nama : u), user: h(u), alamat: h(c.alamat || ""), hp: h(c.hp || ""), paket: h(c.paket || ""), tarif: h(money(c.tarif || 0)), months: n, from: h(tgl(c.due || "")), to: h(tgl(add_months(c.due, n, c.jt || 0))), paid_at: "", method: "", due: h(tgl(c.due || "")), total: h(money(t)), gettotal: String(Math.trunc(t)), late: days_until(c.due) < 0 ? "yes" : "no" });
+    const t = tarifOf(c) * n;
+    return Object.assign({}, base, { no: h(u), nama: h((c.nama || "") !== "" ? c.nama : u), user: h(u), alamat: h(c.alamat || ""), hp: h(c.hp || ""), paket: h(c.paket || ""), tarif: h(money(tarifOf(c))), months: n, periode: h(per_txt(c, n)), from: h(tgl(c.due || "")), to: h(tgl(next_due(c, n))), paid_at: "", method: "", due: h(tgl(c.due || "")), total: h(money(t)), gettotal: String(Math.trunc(t)), late: days_until(c.due) < 0 ? "yes" : "no" });
   };
   let tpl;
   let vars = null;
@@ -37,7 +37,7 @@ module.exports = async function (C) {
           vars = invoiceVars(u, c);
           break;
         }
-    if (!vars) vars = Object.assign({}, base, { no: "KW-" + date("Ym") + "-0001", nama: "Budi Santoso", user: "budi", alamat: "Jl. Contoh No. 1", hp: "08123456789", paket: "20M", tarif: h(money(150000)), months: 1, from: h(tgl(today())), to: h(tgl(add_months(today(), 1))), paid_at: h(tgl(today())), method: "Tunai", due: h(tgl(today())), total: h(money(150000)), gettotal: "150000", late: "no" });
+    if (!vars) vars = Object.assign({}, base, { no: "KW-" + date("Ym") + "-0001", nama: "Budi Santoso", user: "budi", alamat: "Jl. Contoh No. 1", hp: "08123456789", paket: "20M", tarif: h(money(150000)), months: 1, periode: "1 bulan", from: h(tgl(today())), to: h(tgl(add_months(today(), 1))), paid_at: h(tgl(today())), method: "Tunai", due: h(tgl(today())), total: h(money(150000)), gettotal: "150000", late: "no" });
     doc = VTPL_DOCS[tpl];
     no = vars.no;
   } else if (get("pay") !== "") {

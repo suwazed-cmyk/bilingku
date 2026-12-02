@@ -171,9 +171,12 @@
       var now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       st.value = ymd(start);
       // data-months: Jatuh Tempo = Start Date + N bulan (tanggal disesuaikan bila bulan tujuan lebih pendek)
+      // paket harian (data-days di kalender): Jatuh Tempo = hari terakhir masa aktif (Start Date + N hari - 1)
       if (b.dataset.months && due) {
+          var bx = due.closest('.dpk'), hr = bx ? parseInt(bx.dataset.days, 10) || 0 : 0;
           var mo = parseInt(b.dataset.months, 10) || 1, dd = new Date(start.getFullYear(), start.getMonth() + mo, 1);
           dd.setDate(Math.min(start.getDate(), new Date(dd.getFullYear(), dd.getMonth() + 1, 0).getDate()));
+          if (hr) dd = new Date(start.getFullYear(), start.getMonth(), start.getDate() + hr - 1);
           due.value = ymd(dd); due.dataset.auto = due.value; b._old = st.value;
           
           [st, due].forEach(function (el) { el.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -501,13 +504,16 @@ document.addEventListener('click', function (e) {
     var parse = function (v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
     var plus1 = function (v) { var d = parse(v); if (!d) return ''; var t = new Date(d.getFullYear(), d.getMonth() + 1, 1); t.setDate(Math.min(d.getDate(), new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate())); return ymd(t); };
     document.querySelectorAll('.dpk').forEach(function (box) {
+        // data-days > 0 (paket harian): Jatuh Tempo = Start Date + N hari - 1; selain itu +1 bulan
+        var auto = function (v) { var n = parseInt(box.dataset.days, 10) || 0, d = parse(v); if (!n || !d) return plus1(v); return ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n - 1)); };
+        var noNone = box.dataset.nonone === '1';
         var inp = box.querySelector('input[type=hidden]'), btn = box.querySelector('.dpk-btn'), lbl = btn.querySelector('span');
         var follow = box.dataset.follow ? document.querySelector(box.dataset.follow) : null;
         var touched = box.dataset.fresh !== '1';
         var pop = null, view = null;
         var label = function () {
             var d = parse(inp.value);
-            lbl.textContent = d ? p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() : 'None (tanpa jatuh tempo)';
+            lbl.textContent = d ? p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() : (noNone ? 'Pilih tanggal' : 'None (tanpa jatuh tempo)');
             btn.classList.toggle('none', !d);
         };
         var set = function (v, byUser) { inp.value = v; if (byUser) touched = true; label(); inp.dispatchEvent(new Event('change', { bubbles: true })); };
@@ -519,12 +525,12 @@ document.addEventListener('click', function (e) {
             HR.forEach(function (x) { h += '<span class="dpk-wd">' + x + '</span>'; });
             for (var i = 0; i < first; i++) h += '<span></span>';
             for (var d = 1; d <= days; d++) { var v = y + '-' + p2(m + 1) + '-' + p2(d); h += '<button type="button" data-day="' + v + '" class="' + (v === sel ? 'on ' : '') + (v === today ? 'today' : '') + '">' + d + '</button>'; }
-            h += '</div><div class="dpk-foot"><button type="button" data-none>None</button>' + (follow ? '<button type="button" data-auto title="1 bulan setelah Start Date">Otomatis</button>' : '') + '</div>';
+            h += '</div><div class="dpk-foot">' + (noNone ? '' : '<button type="button" data-none>None</button>') + (follow ? '<button type="button" data-auto title="Dihitung dari Start Date sesuai masa aktif paket">Otomatis</button>' : '') + '</div>';
             pop.innerHTML = h;
         };
         var open = function () {
             if (pop) return close();
-            view = parse(inp.value) || parse(plus1(follow && follow.value)) || new Date();
+            view = parse(inp.value) || parse(auto(follow && follow.value)) || new Date();
             view = new Date(view.getFullYear(), view.getMonth(), 1);
             pop = document.createElement('div'); pop.className = 'dpk-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Pilih tanggal');
             box.appendChild(pop); draw();
@@ -534,7 +540,7 @@ document.addEventListener('click', function (e) {
                 if (t.dataset.nav) { view = new Date(view.getFullYear(), view.getMonth() + (+t.dataset.nav), 1); draw(); return; }
                 if (t.dataset.day) set(t.dataset.day, true);
                 else if (t.hasAttribute('data-none')) set('', true);
-                else if (t.hasAttribute('data-auto')) set(plus1(follow.value), true);
+                else if (t.hasAttribute('data-auto')) set(auto(follow.value), true);
                 close(); btn.focus();
             });
         };
@@ -544,7 +550,9 @@ document.addEventListener('click', function (e) {
         // diubah dari luar (mis. tombol Reset): perbarui tulisan
         inp.addEventListener('input', label);
         // pelanggan baru: selama tanggal belum dipilih sendiri, ikut Start Date + 1 bulan
-        if (follow) follow.addEventListener('change', function () { if (!touched) set(plus1(follow.value), false); });
+        if (follow) follow.addEventListener('change', function () { if (!touched) set(auto(follow.value), false); });
+        // pelanggan baru, paket diganti: hitung ulang dari Start Date (pelanggan lama: jatuh tempo berjalan tetap dipakai)
+        box.addEventListener('recalc', function () { if (follow && !touched) set(auto(follow.value), false); });
         label();
     });
 })();

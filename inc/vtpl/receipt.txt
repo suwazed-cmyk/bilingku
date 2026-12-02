@@ -31,7 +31,7 @@
     <tr><th>Alamat</th><td><?= $alamat ?></td></tr>
 <?php } ?>
     <tr><th>Paket</th><td><?= $paket ?></td></tr>
-    <tr><th>Pembayaran</th><td><?= $months ?> bulan</td></tr>
+    <tr><th>Pembayaran</th><td><?= $periode ?></td></tr>
     <tr><th>Berlaku</th><td><?= $from ?> sampai <?= $to ?></td></tr>
     <tr><th>Dibayar</th><td><?= $paid_at ?>, <?= $method ?></td></tr>
     <tr class="total"><th>Jumlah</th><td><?= $total ?></td></tr>

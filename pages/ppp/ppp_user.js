@@ -1,7 +1,7 @@
 // User Detail: semua data satu pelanggan PPP dalam satu halaman (?p=ppp_user&user=NAMA-PPP)
 "use strict";
 module.exports = async function (C) {
-  const { h, get, url, icon, echo, page_head, page_foot, need_ros, rq, customers, payments, bill_state, badge, ppp_fup, money, tgl, today, bytes, dur_fmt, ros_dt, is_billed, days_until, months_owed, iso_date, dis_date, ppp_stage2, setting, ppp_joined, lama_langganan, iso_off_days, floatv } = C;
+  const { h, get, url, tarif, per_txt, per_unit, icon, echo, page_head, page_foot, need_ros, rq, customers, payments, bill_state, badge, ppp_fup, money, tgl, today, bytes, dur_fmt, ros_dt, is_billed, days_until, months_owed, iso_date, dis_date, ppp_stage2, setting, ppp_joined, lama_langganan, iso_off_days, floatv, intv } = C;
   await need_ros("User Detail");
   const user = String(get("user"));
   let s = null;
@@ -37,7 +37,7 @@ module.exports = async function (C) {
   const fup = ppp_fup(c);
   const paket = c.paket ? c.paket : (s && s.profile) || "";
   const edit = s ? url("ppp_secrets", { edit: s[".id"] }) : "";
-  const bill = st[0] === "none" ? badge("Tanpa tagihan", "warn") : ["late", "grace"].includes(st[0]) ? badge("Belum bayar", "bad") : badge("Lunas", "ok");
+  const bill = st[0] === "none" ? (c.paket ? badge("Kebal bayar", "ok") : badge("Tanpa tagihan", "warn")) : ["late", "grace"].includes(st[0]) ? badge("Belum bayar", "bad") : badge("Lunas", "ok");
   let out = "";
   const row = (label, html) => {
     if (html === "" || html === null || html === undefined) html = '<span class="muted">-</span>';
@@ -67,9 +67,9 @@ module.exports = async function (C) {
   if (is_billed(c) && st[0] === "late") {
     const lateDays = Math.max(0, -days_until(c.due));
     const mo = months_owed(c);
-    const owed = mo * floatv(c.tarif);
+    const owed = mo * tarif(c);
     const parts = ["Menunggak <b>" + lateDays + " hari</b> sejak jatuh tempo " + h(tgl(c.due))];
-    if (owed > 0) parts.push("tagihan " + mo + " bulan <b>" + h(money(owed)) + "</b>");
+    if (owed > 0) parts.push("tagihan " + h(per_txt(c, mo)) + " <b>" + h(money(owed)) + "</b>");
     parts.push("di " + h(ppp_fup(c)) + " sejak " + h(tgl(iso_date(c))));
     const dz = dis_date(c);
     const s2 = ppp_stage2(c);
@@ -80,7 +80,7 @@ module.exports = async function (C) {
 
   await page_head("User Detail", "", ["PPP User", url("ppp_secrets")]);
   echo('<div class="pinfo"><section class="card wide"><div class="phero"><div class="who"><h2><span class="pic" aria-hidden="true">' + h([...nama.trim()][0] || "?").toUpperCase() + "</span>" + h(nama) + " " + bill + "</h2>" + (lateInfo !== "" ? '<p class="plate">' + lateInfo + "</p>" : soonInfo !== "" ? '<p class="psoon">' + soonInfo + "</p>" : '<p class="muted mono">' + h(user) + "</p>") + '</div><div class="pacts">');
-  if (edit !== "") echo('<a class="btn small primary" href="' + h(edit) + '">' + icon("edit") + 'Edit</a><a class="btn small" href="' + h(url("ppp_pay", { user })) + '">' + icon("money") + "Bayar</a>");
+  if (edit !== "") echo('<a class="btn small primary" href="' + h(edit) + '">' + icon("edit") + 'Edit</a>' + (is_billed(c) ? '<a class="btn small" href="' + h(url("ppp_pay", { user })) + '">' + icon("money") + "Bayar</a>" : ""));
   if (is_billed(c)) echo('<a class="btn small" target="_blank" href="' + h(url("invoice_print", { user })) + '">' + icon("print") + "Print Invoice</a>");
   if (wa !== "") echo('<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/' + h(wa) + '">' + icon("phone") + "WhatsApp</a>");
   echo('<a class="pclose" href="' + h(url("ppp_secrets")) + '" title="Tutup, kembali ke PPP User" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a></div></div>');
@@ -89,7 +89,8 @@ module.exports = async function (C) {
   out = "";
   row("Nomor WhatsApp", wa !== "" ? '<a href="https://wa.me/' + h(wa) + '" target="_blank" rel="noopener">' + h(c.hp) + "</a>" : "");
   row("Alamat", txt(c.alamat || "").replace(/\r?\n/g, "<br>"));
-  row("Tarif per bulan", c.tarif ? h(money(c.tarif)) : "");
+  row("Harga paket", c.paket ? (tarif(c) ? h(money(tarif(c))) + ' <span class="muted">/ ' + h(per_unit(c)) + "</span>" : '<span class="muted">belum diisi di PPP Profiles</span>') : "");
+  if (c.paket && !is_billed(c)) row("Pembayaran", "Kebal bayar: tanpa tagihan, tidak diisolir");
   const io = iso_off_days(c);
   row("Validity", is_billed(c) ? (io ? io + " hari di isolir, lalu secret di-disable" : '<span class="muted">Tidak diisi (tetap di isolir sampai bayar)</span>') : "");
   echo(out + "</div></section>");
@@ -119,8 +120,8 @@ module.exports = async function (C) {
   echo('<section class="card wide"><div class="cardhead">' + icon("money") + '<strong>Riwayat pembayaran</strong><span class="spacer"></span>' + (pays.length ? '<span class="muted">' + h(money(sum)) + "</span>" : "") + '</div><div class="cardbody">');
   if (!pays.length) echo('<div class="empty"><p class="emptytitle">Belum ada pembayaran.</p></div>');
   else {
-    echo('<div class="tablewrap"><table class="grid-t"><thead><tr><th>Nomor</th><th>Tanggal</th><th class="r">Bulan</th><th>Periode</th><th class="r">Jumlah</th><th>Cara bayar</th><th class="nosort"></th></tr></thead><tbody>');
-    for (const p of pays) echo('<tr><td class="key mono">' + h(p.no || "") + "</td><td>" + dt(p.paid_at) + '</td><td class="r">' + h(p.months || "") + "</td><td>" + dt(p.from) + " – " + dt(p.to) + '</td><td class="r">' + h(money(p.amount || 0)) + "</td><td>" + h(p.method || "") + '</td><td class="acts">' + (p.id !== undefined ? '<a class="icbtn print" target="_blank" href="' + h(url("invoice_print", { pay: p.id })) + '" title="Print kwitansi ' + h(p.no || "") + '" aria-label="Print kwitansi ' + h(p.no || "") + '">' + icon("print") + "</a>" : "") + "</td></tr>");
+    echo('<div class="tablewrap"><table class="grid-t"><thead><tr><th>Nomor</th><th>Tanggal</th><th class="r">Dibayar</th><th>Periode</th><th class="r">Jumlah</th><th>Cara bayar</th><th class="nosort"></th></tr></thead><tbody>');
+    for (const p of pays) echo('<tr><td class="key mono">' + h(p.no || "") + "</td><td>" + dt(p.paid_at) + '</td><td class="r">' + h(intv(p.days) ? (intv(p.months) > 1 ? intv(p.months) + " × " : "") + intv(p.days) + " hari" : (p.months || "") + " bulan") + "</td><td>" + dt(p.start || p.from) + " – " + dt(p.to) + '</td><td class="r">' + h(money(p.amount || 0)) + "</td><td>" + h(p.method || "") + '</td><td class="acts">' + (p.id !== undefined ? '<a class="icbtn print" target="_blank" href="' + h(url("invoice_print", { pay: p.id })) + '" title="Print kwitansi ' + h(p.no || "") + '" aria-label="Print kwitansi ' + h(p.no || "") + '">' + icon("print") + "</a>" : "") + "</td></tr>");
     echo("</tbody></table></div>");
   }
   echo("</div></section></div>");

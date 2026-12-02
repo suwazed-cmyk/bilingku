@@ -1,7 +1,7 @@
 // Dashboard: ringkasan router, voucher, PPP, pendapatan, traffic dan log
 "use strict";
 module.exports = async function (C) {
-  const { h, url, icon, echo, page_head, page_foot, need_ros, routers, rq_many, sales_sync_bg, sales, payments, customers, bill_state, months_owed, money, bytes, tgl, ros_date, dur_secs, dur_fmt, date, today, opt, numberFormat, floatv, intv } = C;
+  const { h, url, icon, echo, page_head, page_foot, need_ros, routers, rq_many, sales_sync_bg, sales, payments, customers, tarif, bill_state, months_owed, money, bytes, tgl, ros_date, dur_secs, dur_fmt, date, today, opt, numberFormat, floatv, intv } = C;
   if (!Object.keys(routers()).length) throw C.redirect("routers");
   await need_ros("Dashboard");
   const B = await rq_many({
@@ -45,7 +45,7 @@ module.exports = async function (C) {
     const st = bill_state(c);
     if (st[0] === "late") {
       late++;
-      lateSum += floatv(c.tarif) * months_owed(c);
+      lateSum += tarif(c) * months_owed(c);
     } else if (st[0] === "soon" || st[0] === "grace") soon++;
   }
   const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
