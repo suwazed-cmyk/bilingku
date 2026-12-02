@@ -150,6 +150,7 @@
     b.addEventListener('click', function () {
       var i = document.querySelector(b.dataset.eye);
       if (i) i.type = i.type === 'password' ? 'text' : 'password';
+      if (i) b.classList.toggle('on', i.type === 'text');
     });
   });
 

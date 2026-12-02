@@ -668,20 +668,29 @@ dialog.cfm .cfm-msg{color:var(--text-2);font-size:13.5px;line-height:1.55;white-
 /* ---------- login & pemasangan awal ---------- */
 body.auth{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;background:var(--bg)}
 body.auth .bk-lang{position:fixed;top:16px;right:16px}
-.authwrap{width:400px}
-.authbox{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-lg);padding:28px 26px}
-.authbox .brand{display:flex;align-items:center;gap:11px;margin-bottom:18px}
-.authbox .brand .bk-mark{width:38px;height:38px;border-radius:10px;flex:none}
-.authbox .brand .bk-mark .ic{width:20px;height:20px}
-.authbox .brand b{display:block;font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
-.authbox .brand small{display:block;font-size:12px;color:var(--muted)}
+.authwrap{width:440px}
+.authbox{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-lg);padding:32px 30px 24px}
+.authbox .brand{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.authbox .brand .bk-mark{width:46px;height:46px;border-radius:11px;flex:none}
+.authbox .brand .bk-mark .ic{width:24px;height:24px}
+.authbox .brand b{display:block;font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.authbox .brand small{display:block;font-size:13px;color:var(--muted)}
 .authbox h1{font-size:19px;margin-bottom:4px}
 .authbox>p.muted{margin-bottom:6px;font-size:13px}
 .authbox label{display:block;font-size:13px;font-weight:600;color:var(--text-2);margin:14px 0 0}
-.authbox label>input,.authbox label>.join{margin-top:6px}
-.authbox label input{min-height:42px;font-size:14.5px}
-.authbox .join .btn.eye{min-height:42px}
-.authbox .btn.wide{min-height:42px;margin-top:20px;font-size:14.5px}
+.authbox label>input,.authbox label>.join,.authbox label>.pwbox{margin-top:7px}
+.authbox label input{min-height:44px;font-size:14.5px}
+.authbox .join .btn.eye{min-height:44px}
+.authbox .btn.wide{min-height:44px;margin-top:22px;font-size:15px}
+/* kolom sandi: ikon mata di dalam kolom */
+.pwbox{position:relative}
+.pwbox input{width:100%;padding-right:44px}
+.pwbox input::-ms-reveal{display:none}
+.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);cursor:pointer;padding:0}
+.pweye:hover{color:var(--text)}
+.pweye:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.pweye.on{color:var(--primary)}
+.pweye svg.ic{width:18px;height:18px}
 .authbox .banner{margin:12px 0 0}
 .authfoot{text-align:center;margin-top:18px;font-size:12px;color:var(--muted)}
 

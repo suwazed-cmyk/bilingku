@@ -2,6 +2,9 @@
 
 Garis besar setiap versi. Panel utama menampilkan poin-poin ini sebelum memperbarui.
 
+## 4.8.4
+- Halaman masuk lebih ringkas: logo dan nama aplikasi, kolom Username dan Password, tombol Masuk; ikon mata untuk melihat sandi kini berada di dalam kolom Password
+
 ## 4.8.3
 - Setelah menekan Ya pada konfirmasi, muncul pop-up loading ("Menghapus…" untuk hapus, "Memproses…" untuk tindakan lain) sampai hasilnya tampil
 - Tombol muat ulang di dalam halaman dihapus; cukup tombol muat ulang di header, yang kini selalu mengambil data terbaru dari router (termasuk sinkron penjualan di Laporan)
