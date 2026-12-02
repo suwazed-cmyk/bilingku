@@ -81,9 +81,9 @@ module.exports = async function (C) {
   const items = await notif_items();
   echo('<section class="card"><div class="cardhead"><div class="ttl"><strong>Perlu diperhatikan</strong><small>Diurutkan dari yang paling mendesak</small></div><span class="spacer"></span><span class="muted">' + (items.length ? items.length + " hal" : "") + '</span></div><div class="cardbody"><div class="bk-attn">');
   if (!items.length) echo('<div class="bk-attn-r"><span class="badge ok">AMAN</span><div class="bk-attn-b"><b>Semua normal</b><span class="muted">Tidak ada tunggakan, tidak ada yang segera jatuh tempo, dan scheduler isolir terpasang.</span></div></div>');
-  for (const [i, x] of items.entries()) {
+  for (const x of items) {
     const lvlTag = /menunggak|belum terpasang/i.test(x[0]) ? '<span class="badge bad">PENTING</span>' : '<span class="badge warn">PERIKSA</span>';
-    echo('<div class="bk-attn-r is-link" tabindex="0" role="button" data-i="' + i + '">' + lvlTag + '<div class="bk-attn-b"><b>' + h(x[0]) + '</b><span class="muted">' + h(x[1]) + '</span></div><div class="bk-attn-act">' + x[2] + "</div>" + icon("chevr").replace('class="ic"', 'class="ic bk-attn-go"') + "</div>");
+    echo('<a class="bk-attn-r is-link" href="' + h(x[2]) + '">' + lvlTag + '<div class="bk-attn-b"><b>' + h(x[0]) + '</b><span class="muted">' + h(x[1]) + "</span></div>" + icon("chevr").replace('class="ic"', 'class="ic bk-attn-go"') + "</a>");
   }
   echo("</div></div></section>");
 

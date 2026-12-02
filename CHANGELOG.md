@@ -6,7 +6,7 @@ Garis besar setiap versi. Panel utama menampilkan poin-poin ini sebelum memperba
 - Tampilan baru mengikuti desain bersama gk-ui: sidebar navy dengan kelompok menu, header (pencarian di halaman, muat ulang, tema terang/gelap, bahasa, menu pengguna dengan Kembali ke panel), baris judul dengan tombol utama di kanan, lebar konten sama di semua halaman, tampilan menyesuaikan lebar layar tanpa geser ke samping
 - Bahasa tampilan English (bawaan) dan Bahasa Indonesia, dipilih di header atau halaman masuk dan diingat di browser; semua menu, tombol, tabel, pop-up, dan pesan dari server ikut berganti
 - Setiap tombol yang mengubah data menampilkan pop-up konfirmasi lalu pop-up hasil; notifikasi lonceng diganti kartu "Perlu diperhatikan" di Dasbor
-- Dasbor hanya berisi ringkasan: KPI, hal yang perlu diperhatikan, router (sumber daya dan traffic), serta kartu ringkasan per halaman yang menautkan ke halamannya
+- Dasbor hanya berisi ringkasan: KPI, hal yang perlu diperhatikan, router (sumber daya dan traffic), serta kartu ringkasan per halaman yang menautkan ke halamannya. Baris "Perlu diperhatikan" hanya menautkan ke halamannya; tombol Create Scheduler kini ada di halaman Pelanggan PPP
 - Tampilan cetak voucher, kwitansi, dan tagihan tidak berubah
 
 ## 4.7.0

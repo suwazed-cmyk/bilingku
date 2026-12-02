@@ -161,22 +161,4 @@
     setTimeout(function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 220); }, 3500);
   };
 
-  // ---------- Dasbor: baris "Perlu diperhatikan" yang bisa diklik → pop-up berisi satu tombol tindakan ----------
-  document.querySelectorAll(".bk-attn-r.is-link").forEach(function (r) {
-    var open = function () {
-      var d = document.createElement("dialog");
-      d.className = "modal";
-      var act = r.querySelector(".bk-attn-act");
-      d.innerHTML = '<h3></h3><div class="vg-cf"><p class="bk-rs-one"></p></div><div class="dlg-actions"><button type="button" class="btn ghost" data-x>Tutup</button></div>';
-      d.querySelector("h3").textContent = r.querySelector(".bk-attn-b b").textContent;
-      d.querySelector(".bk-rs-one").textContent = r.querySelector(".bk-attn-b .muted").textContent;
-      if (act) d.querySelector(".dlg-actions").appendChild(act.firstElementChild.cloneNode(true));
-      document.body.appendChild(d);
-      d.querySelector("[data-x]").addEventListener("click", function () { d.close(); });
-      d.addEventListener("close", function () { d.remove(); });
-      d.showModal();
-    };
-    r.addEventListener("click", open);
-    r.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
-  });
 })();
