@@ -2,6 +2,10 @@
 
 Garis besar setiap versi. Panel utama menampilkan poin-poin ini sebelum memperbarui.
 
+## 4.5.0
+- Hapus otomatis per router: pilih simpan 1–12 bulan dan tanggal mulai menghapus; scheduler di router menghapus laporan dan voucher expired yang lebih lama setiap bulan (menggantikan "Simpan di router"), tetap jalan tanpa Telegram
+- Menu Notifikasi Telegram: token bot, Chat ID, kirim tes, dan sakelar notifikasi voucher dibuat, pembayaran PPPoE, serta hasil hapus otomatis
+
 ## 4.4.0
 - Pengaturan Kompatibel Mikhmon per router: aktif = pendapatan tetap terbaca di Mikhmon (catatan di router disimpan 1–12 bulan, bawaan 2); mati = catatan penjualan langsung dibersihkan dari router. Riwayat lengkap tetap di Bilingku
 - Report: Hapus laporan per rentang tanggal (penjualan voucher beserta catatannya di router, dan/atau pembayaran PPPoE)

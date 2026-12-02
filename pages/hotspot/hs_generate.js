@@ -56,12 +56,14 @@ module.exports = async function (C) {
       }
       if (ok) {
         flash("User " + name + " disimpan.");
+        if (editId === "") C.tg_notify("voucher", ["Voucher dibuat", "Nama: " + name, "Profil: " + (p.profile || "-")]);
         const row = await rq("/ip/hotspot/user/print", { "?name": name, ".proplist": ".id" });
         throw redirect("hs_generate", row.length ? { id: row[0][".id"] } : {});
       }
       throw back();
     }
     const done = async (comment, made, profile, lu_, bytesLimit) => {
+      C.tg_notify("voucher", ["Voucher dibuat", "Jumlah: " + made + " voucher", "Profil: " + profile, "Kelompok: " + comment]);
       const pr = await rq("/ip/hotspot/user/profile/print", { "?name": profile, ".proplist": "on-login" });
       const pm = hs_meta(pr.length ? pr[0]["on-login"] || "" : "");
       const cp = String(comment).split("-");

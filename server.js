@@ -21,7 +21,7 @@ const ROUTES = {
   ppp_secrets: "ppp/ppp_secrets", ppp_profiles: "ppp/ppp_profiles", ppp_payment: "ppp/ppp_payment",
   ppp_pay: "ppp/ppp_pay", ppp_user: "ppp/ppp_user", invoice_print: "ppp/invoice_print",
   ip_pools: "ip_pool/ip_pools", log: "log/log", report: "report/report",
-  routers: "settings/routers", settings: "settings/settings",
+  routers: "settings/routers", settings: "settings/settings", telegram: "settings/telegram",
   system: "system/system", about: "settings/about", notfound: "dashboard/notfound",
 };
 const PAGES = Object.keys(ROUTES).filter((k) => k !== "setup");
