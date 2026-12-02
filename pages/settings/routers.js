@@ -158,12 +158,12 @@ module.exports = async function (C) {
       n++;
       const hs = String(r.hotspot_name || "").trim();
       const p = r.panel_id ? pmap[r.panel_id] : null;
-      const vpn = p ? '<span class="pill ' + (p.online ? "ok" : "bad") + '">' + h(trName(p.transport)) + " · " + (p.online ? "tersambung" : "terputus") + "</span>" : '<span class="pill">Manual</span>';
-      echo('<div class="rcard"><div class="rt"><span class="av">' + icon("router") + '</span><div class="nm"><strong title="' + h(r.name) + '">' + h(r.name) + "</strong><small>" + h(p && p.address ? p.address : r.host) + ":" + h(r.port) + "</small></div>" + vpn + "</div>");
-      echo('<div class="ri"><span><b>Sesi</b> ' + h(cur_session(id)) + "</span>" + (hs !== "" ? "<span><b>Hotspot</b> " + h(hs) + "</span>" : "") + "</div>");
-      echo('<div class="ra"><form method="post" class="go">' + csrf_field() + '<input type="hidden" name="act" value="select"><input type="hidden" name="id" value="' + h(id) + '"><input type="hidden" name="back" value="p=dashboard"><button class="btn primary">' + icon("link") + 'Connect</button></form><a class="icbtn" href="' + h(url("routers", { edit: id })) + '" title="Edit" aria-label="Edit">' + icon("edit") + "</a>" + icon_btn("trash", "Hapus", "delete", { id }, "Hapus router " + r.name + " dari daftar?", "bad") + "</div></div>");
+      const vpn = p ? '<span class="rbadge ' + (p.online ? "ok" : "bad") + '">' + h(trName(p.transport)) + " · " + (p.online ? "tersambung" : "terputus") + "</span>" : '<span class="rbadge">Manual</span>';
+      echo('<div class="rcard"><div class="rt"><div class="nm"><strong title="' + h(r.name) + '">' + h(r.name) + "</strong><small>" + h(p && p.address ? p.address : r.host) + ":" + h(r.port) + "</small></div>" + vpn + "</div>");
+      echo('<dl class="ri"><div><dt>Sesi</dt><dd>' + h(cur_session(id)) + "</dd></div>" + (hs !== "" ? "<div><dt>Hotspot</dt><dd>" + h(hs) + "</dd></div>" : "") + "</dl>");
+      echo('<div class="ra"><form method="post" class="go">' + csrf_field() + '<input type="hidden" name="act" value="select"><input type="hidden" name="id" value="' + h(id) + '"><input type="hidden" name="back" value="p=dashboard"><button class="btn primary">Connect</button></form><a class="icbtn" href="' + h(url("routers", { edit: id })) + '" title="Edit" aria-label="Edit">' + icon("edit") + "</a>" + icon_btn("trash", "Hapus", "delete", { id }, "Hapus router " + r.name + " dari daftar?", "bad") + "</div></div>");
     }
-    echo('<a class="rcard radd" href="' + h(url("routers", { add: 1 })) + '">' + icon("plus") + "<span>Tambah Router</span></a></div>");
+    echo('<a class="rcard radd" href="' + h(url("routers", { add: 1 })) + '">' + icon("plus") + "<b>Tambah Router</b><small>Tambah router baru</small></a></div>");
     echo('<p class="count">' + n + " router" + (pr && pr.error ? ' · <span class="bad">' + h(pr.error) + "</span>" : "") + "</p>");
   }
   page_foot();

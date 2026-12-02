@@ -166,7 +166,7 @@
     ": catatan tetap ber-comment mikhmon dan disimpan di router, sehingga pendapatan masih terbaca bila router dibuka dengan Mikhmon (catatan lama dibersihkan oleh Hapus otomatis).": ": records keep the mikhmon comment and stay on the router, so revenue can still be read when the router is opened with Mikhmon (old records are cleaned up by Auto delete).",
     "Laporan dan voucher expired di router tidak dihapus otomatis.": "Reports and expired vouchers on the router are not deleted automatically.",
     // router & pengaturan
-    "Tambah Router": "Add Router", "Multi router": "Multi-router", "Beberapa MikroTik dikelola dari satu panel; data tiap router disimpan terpisah.": "Several MikroTiks managed from one panel; each router's data is stored separately.",
+    "Tambah Router": "Add Router", "Tambah router baru": "Add a new router", "Multi router": "Multi-router", "Beberapa MikroTik dikelola dari satu panel; data tiap router disimpan terpisah.": "Several MikroTiks managed from one panel; each router's data is stored separately.",
     "Alamat VPN router (L2TP, ZeroTier, WireGuard dari panel utama) atau IP publik/domain yang bisa dijangkau dari VPS, diikuti port API, misalnya . Port boleh dikosongkan (bawaan 8728). Aktifkan service api di IP › Services dan batasi Available From ke IP VPS.": "The router's VPN address (L2TP, ZeroTier, WireGuard from the main panel) or a public IP/domain reachable from the VPS, followed by the API port, e.g. . The port may be left empty (default 8728). Enable the api service in IP › Services and limit Available From to the VPS IP.",
     "Sebaiknya pengguna khusus panel dengan group full.": "Preferably a dedicated panel user with group full.", "DNS name hotspot": "Hotspot DNS name",
     "Nama yang tercetak di voucher ().": "The name printed on vouchers ().", "DNS name server hotspot, dipakai untuk alamat login dan kode QR ().": "The hotspot server DNS name, used for the login address and QR code ().",
@@ -420,6 +420,7 @@
     [/^([\d.]+) segera$/, "$1 due soon"],
     [/^([\d.]+) online$/, "$1 online"],
     [/^([\d.]+) offline$/, "$1 offline"],
+    [/^(L2TP|ZeroTier|WireGuard) · (tersambung|terputus)$/, function (a, t, st) { return t + " · " + (st === "tersambung" ? "connected" : "disconnected"); }],
     [/^([\d.]+) terjual$/, "$1 sold"],
     [/^Bulan ini · ([\d.]+) terjual$/, "This month · $1 sold"],
     [/^Bulan ini · ([\d.]+) pembayaran · (.+)$/, function (a, n, v) { return "This month · " + pl(n, "payment", "payments") + " · " + v; }],
