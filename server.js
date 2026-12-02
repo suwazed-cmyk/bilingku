@@ -309,5 +309,6 @@ if (require.main === module) {
   srv.keepAliveTimeout = 30000;
   srv.listen(PORT, HOST, () => console.log(`Bilingku ${C.APP_VER} berjalan di http://${HOST}:${PORT} (data: ${DATA})`));
   setInterval(() => C.session_sweep(), 3600 * 1000).unref();
+  require("./lib/sysops").ab_start();
 }
 module.exports = { app, parseQuery, parseMultipart };

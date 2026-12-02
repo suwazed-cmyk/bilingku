@@ -2,6 +2,11 @@
 
 Garis besar setiap versi. Panel utama menampilkan poin-poin ini sebelum memperbarui.
 
+## 4.7.0
+- Pemasangan mandiri sekali jalan: install.sh (Node.js 22, layanan systemd, firewall, HTTPS otomatis dengan Caddy bila diisi domain) dan perintah server bilingku (status, update, restart, logs, backup)
+- Admin Settings: Pembaruan (periksa dan perbarui dari GitHub, aplikasi menyala ulang sendiri) dan Backup Otomatis harian (simpan 3–30 backup terakhir, unduh/hapus dari daftar)
+- README ditulis ulang untuk pemasangan mandiri
+
 ## 4.6.0
 - Notifikasi Telegram dari router: isolir otomatis, PPPoE tersambung/terputus, voucher login/logout (script terpisah bilingku-notif; script inti on-login tidak ditimpa)
 - Notifikasi dari panel: pelanggan PPPoE baru dan isolir manual

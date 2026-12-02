@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Perintah server Bilingku (mode mandiri, dipasang oleh install.sh sebagai /usr/local/bin/bilingku)
+#   bilingku status    keadaan layanan dan versi
+#   bilingku update    perbarui dari GitHub lalu jalankan ulang
+#   bilingku restart   jalankan ulang layanan
+#   bilingku logs      lihat log (Ctrl+C untuk keluar)
+#   bilingku backup    buat backup sekarang (disimpan di data/backup)
+set -euo pipefail
+SVC="bilingku"
+DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+USR="$(stat -c %U "$DIR" 2>/dev/null || echo bilingku)"
+asuser() { if [[ $EUID -eq 0 && "$USR" != "root" ]]; then runuser -u "$USR" -- "$@"; else "$@"; fi; }
+ver() { node -p "require('$DIR/package.json').version" 2>/dev/null || echo "?"; }
+needroot() { [[ $EUID -eq 0 ]] || { echo "Jalankan dengan sudo: sudo bilingku $1"; exit 1; }; }
+[[ -f "$DIR/data/panel-link.json" ]] && PANEL=1 || PANEL=0
+
+case "${1:-status}" in
+  status)
+    echo "Bilingku $(ver) di $DIR"
+    [[ $PANEL -eq 1 ]] && echo "Mode: aplikasi Gerbangku (perbarui dari panel)"
+    systemctl status "$SVC" --no-pager -n 0 2>/dev/null | sed -n '1,3p' || echo "Layanan $SVC tidak ditemukan."
+    ;;
+  update)
+    needroot update
+    [[ $PANEL -eq 1 ]] && { echo "Bilingku ini dipasang sebagai aplikasi Gerbangku: perbarui dari menu Aplikasi di panel."; exit 1; }
+    old="$(ver)"
+    asuser git -C "$DIR" -c safe.directory="$DIR" fetch -q origin
+    if [[ "$(asuser git -C "$DIR" -c safe.directory="$DIR" rev-list --count 'HEAD..@{u}')" == "0" ]]; then
+      echo "Sudah versi terbaru ($old)."
+      exit 0
+    fi
+    if [[ -n "$(asuser git -C "$DIR" -c safe.directory="$DIR" status --porcelain --untracked-files=no)" ]]; then
+      echo "Ada berkas aplikasi yang diubah manual:"
+      asuser git -C "$DIR" -c safe.directory="$DIR" status --short --untracked-files=no
+      echo "Simpan dulu perubahan itu bila perlu, lalu buang dengan: sudo -u $USR git -C $DIR checkout -- .   kemudian ulangi bilingku update"
+      exit 1
+    fi
+    asuser git -C "$DIR" -c safe.directory="$DIR" pull --ff-only -q
+    systemctl restart "$SVC"
+    echo "Diperbarui: $old → $(ver)"
+    sed -n "/^## $(ver)/,/^## /p" "$DIR/CHANGELOG.md" | sed '$d' | sed -n '2,20p'
+    ;;
+  restart)
+    needroot restart
+    systemctl restart "$SVC" && echo "Layanan $SVC dijalankan ulang."
+    ;;
+  logs)
+    journalctl -u "$SVC" -n 100 -f
+    ;;
+  backup)
+    needroot backup
+    data="$(sed -n 's/^Environment=DATA_DIR=//p' /etc/systemd/system/$SVC.service 2>/dev/null | head -1)"
+    name="$(cd /tmp && asuser env DATA_DIR="${data:-$DIR/data}" node -e "console.log(require('$DIR/lib/sysops').backup_save('manual'))")"
+    echo "Backup dibuat: ${data:-$DIR/data}/backup/$name"
+    ;;
+  *)
+    sed -n '2,7p' "$0"
+    exit 1
+    ;;
+esac
