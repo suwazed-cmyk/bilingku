@@ -25,7 +25,7 @@ module.exports = async function (C) {
       const [ph, pp] = splitHp(post("host"));
       X().headers["Content-Type"] = "application/json; charset=utf-8";
       if (ph === "" || pp < 1 || pp > 65535) {
-        X().body = Buffer.from(JSON.stringify({ ok: false, msg: "Isi Address dulu, misalnya 103.10.20.30:8728" }));
+        X().body = Buffer.from(JSON.stringify({ ok: false, msg: "Isi Address dulu, misalnya 203.0.113.10:8728" }));
         throw C.EXIT();
       }
       let host = ph;
@@ -124,7 +124,7 @@ module.exports = async function (C) {
       echo('<div id="r_panelhint" class="hint"' + (!e.panel_id ? ' style="display:none"' : "") + '>Alamat router diambil dari panel utama setiap terhubung (lewat VPN), jadi tidak perlu membuka API ke internet. Di MikroTik, izinkan API dari VPS:<pre class="code" id="r_cmd"></pre></div>');
     }
     echo('<div class="frow"><label for="r_name">Router Name</label><input id="r_name" name="name" value="' + h(e.name) + '" required placeholder="Kantor pusat"></div>');
-    echo('<div class="frow"><label for="r_host">Address : Port</label><input id="r_host" name="host" value="' + h(hp) + '" required placeholder="103.10.20.30:8728 atau 10.66.0.2:8728"></div>');
+    echo('<div class="frow"><label for="r_host">Address : Port</label><input id="r_host" name="host" value="' + h(hp) + '" required placeholder="203.0.113.10:8728 atau 10.66.0.2:8728"></div>');
     if (PR) echo('<p id="r_porthint" class="hint"' + (!e.panel_id ? ' style="display:none"' : "") + ">IP diisi otomatis dari VPN panel utama. <b>:8728</b> adalah port API bawaan MikroTik (Winbox → IP → Services → <b>api</b>). Bila port API router Anda diganti, ubah angka setelah titik dua. Tidak perlu port forwarding: Bilingku menghubungi router langsung lewat VPN.</p>");
     echo('<div class="frow"><label for="r_user">Username</label><input id="r_user" name="user" value="' + h(e.user) + '" required autocomplete="off"></div>');
     echo('<div class="frow"><label for="r_pass">Password</label><div class="join"><input id="r_pass" name="pass" type="password" autocomplete="new-password"' + (rs[edit] ? "" : " required") + ' placeholder="' + (rs[edit] ? "Kosongkan bila tidak diganti" : "") + '"><button type="button" class="btn eye" data-eye="#r_pass" title="Lihat kata sandi" aria-label="Lihat kata sandi">' + icon("eye") + "</button></div></div>");

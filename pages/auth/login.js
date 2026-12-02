@@ -35,5 +35,5 @@ module.exports = async function (C) {
     flash("Nama pengguna atau kata sandi salah.", "err");
     throw redirect("login");
   }
-  auth_page(C, "Login", '<form method="post" action="' + h(url("login")) + '">' + csrf_field() + '<label>Username<input name="user" required autocomplete="username" autocapitalize="none" spellcheck="false" autofocus></label><label>Password<div class="join"><input type="password" id="lg_pass" name="pass" required autocomplete="current-password"><button type="button" class="btn eye" data-eye="#lg_pass" title="Lihat kata sandi" aria-label="Lihat kata sandi">' + C.icon("eye") + '</button></div></label><button class="btn primary wide">Login</button></form>');
+  auth_page(C, "Masuk", '<p class="muted">Masuk untuk melanjutkan.</p><form method="post" action="' + h(url("login")) + '">' + csrf_field() + '<label>Nama pengguna<input name="user" required autocomplete="username" autocapitalize="none" spellcheck="false" autofocus></label><label>Kata sandi<div class="join"><input type="password" id="lg_pass" name="pass" required autocomplete="current-password"><button type="button" class="btn eye" data-eye="#lg_pass" title="Lihat kata sandi" aria-label="Lihat kata sandi">' + C.icon("eye") + '</button></div></label><button class="btn primary wide">Masuk</button></form>');
 };

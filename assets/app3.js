@@ -344,26 +344,6 @@
   window.addEventListener('pageshow', function () { bar.className = ''; });
 })();
 
-// tampilan gelap / terang: tombol di topbar, pilihan disimpan di browser (bawaan mengikuti setelan perangkat)
-(function () {
-    var b = document.getElementById('themebtn');
-    if (!b) return;
-    var root = document.documentElement;
-    var isDark = function () {
-        var t = root.getAttribute('data-theme');
-        if (t) return t === 'dark';
-        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    };
-    var label = function () { b.title = isDark() ? 'Ganti ke tampilan terang' : 'Ganti ke tampilan gelap'; };
-    label();
-    b.addEventListener('click', function () {
-        var t = isDark() ? 'light' : 'dark';
-        root.setAttribute('data-theme', t);
-        try { localStorage.setItem('bk-theme', t); } catch (e) {}
-        label();
-    });
-})();
-
 // pagination tabel di browser: "1-50 dari 618 item" + jumlah baris, lalu tombol « ‹ 1 2 3 › » (tampilan sama dengan pager_html di server)
 (function () {
     var SIZES = [10, 14, 25, 50, 100, 0];

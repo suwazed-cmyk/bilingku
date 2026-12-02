@@ -1,61 +1,60 @@
 (function () {
-  // konfirmasi: popup profesional sebagai pengganti confirm() bawaan browser
+  // Pop-up konfirmasi (gaya gk-ui): setiap tombol yang mengubah sesuatu (formulir POST) ditanya dulu.
+  // Pesan khusus dari data-confirm (baris pertama = judul); tanpa data-confirm dipakai pesan umum.
+  // Formulir data-noconfirm (pilih router, keluar, unduh) langsung dikirim. Hasilnya tampil sebagai pop-up hasil (bk.js).
   (function () {
     var NL = String.fromCharCode(10);
-    var css = '.cfm{border:0;border-radius:16px;padding:0;width:min(420px,calc(100vw - 32px));background:var(--panel,#fff);color:var(--ink,#1f2d3a);box-shadow:0 24px 60px rgba(15,23,42,.35);overflow:hidden}' +
-      '.cfm::backdrop{background:rgba(15,23,42,.5);backdrop-filter:blur(2px)}' +
-      '.cfm[open]{animation:cfmIn .16s ease-out}' +
-      '@keyframes cfmIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}' +
-      '.cfm .cfm-body{display:flex;gap:1rem;align-items:flex-start;padding:1.4rem 1.4rem 1.1rem}' +
-      '.cfm .cfm-ic{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(27,118,173,.14);color:#1b76ad}' +
-      '.cfm.danger .cfm-ic{background:rgba(214,69,65,.14);color:#d64541}' +
-      '.cfm .cfm-tx{min-width:0;flex:1}' +
-      '.cfm h3{margin:.1rem 0 .4rem;font-size:1.08rem;font-weight:700;line-height:1.3}' +
-      '.cfm p{margin:0;color:var(--muted,#6b7a89);font-size:.92rem;line-height:1.55;white-space:pre-line;word-break:break-word}' +
-      '.cfm .cfm-foot{display:flex;justify-content:flex-end;gap:.6rem;padding:.9rem 1.4rem 1.1rem;background:var(--row,#f6f8fa);border-top:1px solid var(--line,#e3e8ee)}' +
-      '.cfm .cfm-foot .btn{min-width:96px;justify-content:center}' +
-      '@media(max-width:420px){.cfm .cfm-foot{flex-direction:column-reverse}.cfm .cfm-foot .btn{width:100%}}';
-    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-    var IC_Q = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5M12 17h.01"/></svg>';
-    var IC_W = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4M12 17h.01"/></svg>';
     var dlg = null, onYes = null;
     function build() {
-      dlg = document.createElement('dialog');
-      dlg.setAttribute('aria-labelledby', 'cfm-t');
-      dlg.innerHTML = '<div class="cfm-body"><span class="cfm-ic"></span><div class="cfm-tx"><h3 id="cfm-t"></h3><p></p></div></div><div class="cfm-foot"><button type="button" class="btn ghost cfm-no">Cancel</button><button type="button" class="btn primary cfm-yes">Yes</button></div>';
+      dlg = document.createElement("dialog");
+      dlg.className = "cfm";
+      dlg.setAttribute("aria-labelledby", "cfm-t");
+      dlg.innerHTML = "<h3 id=\"cfm-t\"></h3><p class=\"cfm-msg\"></p><div class=\"dlg-actions\"><button type=\"button\" class=\"btn ghost cfm-no\">Batal</button><button type=\"button\" class=\"btn primary cfm-yes\">Ya</button></div>";
       document.body.appendChild(dlg);
-      dlg.querySelector('.cfm-no').addEventListener('click', function () { dlg.close(); });
-      dlg.querySelector('.cfm-yes').addEventListener('click', function () { var fn = onYes; onYes = null; dlg.close(); if (fn) fn(); });
-      dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
-      dlg.addEventListener('close', function () { onYes = null; });
+      dlg.querySelector(".cfm-no").addEventListener("click", function () { dlg.close(); });
+      dlg.querySelector(".cfm-yes").addEventListener("click", function () { var fn = onYes; onYes = null; dlg.close(); if (fn) fn(); });
+      dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+      dlg.addEventListener("close", function () { onYes = null; });
     }
     function ask(msg, opt, yes) {
       if (!dlg) build();
-      var lines = String(msg).split(NL), title = 'Konfirmasi', body = String(msg);
-      if (lines.length > 1 && lines[0].replace(/ /g, '') !== '') { title = lines[0]; body = lines.slice(1).join(NL); while (body.charAt(0) === NL) body = body.slice(1); }
-      dlg.className = 'cfm' + (opt.danger ? ' danger' : '');
-      dlg.querySelector('h3').textContent = opt.title || title;
-      dlg.querySelector('p').textContent = body;
-      dlg.querySelector('p').style.display = body ? '' : 'none';
-      dlg.querySelector('.cfm-ic').innerHTML = opt.danger ? IC_W : IC_Q;
-      var yb = dlg.querySelector('.cfm-yes');
-      yb.textContent = opt.ok || 'Yes';
-      yb.className = 'btn cfm-yes ' + (opt.danger ? 'bad' : 'primary');
+      var lines = String(msg).split(NL), title = "Konfirmasi", body = String(msg);
+      if (lines.length > 1 && lines[0].replace(/ /g, "") !== "") { title = lines[0]; body = lines.slice(1).join(NL); while (body.charAt(0) === NL) body = body.slice(1); }
+      else if (opt.title) { title = opt.title; }
+      dlg.querySelector("h3").textContent = title;
+      var p = dlg.querySelector(".cfm-msg");
+      p.textContent = body;
+      p.hidden = !body;
+      var yb = dlg.querySelector(".cfm-yes");
+      yb.textContent = opt.ok || "Ya";
+      yb.className = "btn cfm-yes " + (opt.danger ? "danger" : "primary");
       onYes = yes;
       dlg.showModal();
-      (opt.danger ? dlg.querySelector('.cfm-no') : yb).focus();
+      (opt.danger ? dlg.querySelector(".cfm-no") : yb).focus();
     }
-    document.addEventListener('submit', function (e) {
+    window.bkAsk = ask;
+    var label = function (b) {
+      if (!b) return "";
+      var t = (b.textContent || "").replace(/\s+/g, " ").trim();
+      return t || b.getAttribute("title") || b.getAttribute("aria-label") || "";
+    };
+    document.addEventListener("submit", function (e) {
       var f = e.target, b = e.submitter;
-      var msg = (b && b.dataset && b.dataset.confirm) || (f.dataset && f.dataset.confirm);
-      if (!msg || e.defaultPrevented) return;
+      if (e.defaultPrevented) return;
       if (f.__cfmOk) { f.__cfmOk = false; return; }
+      var msg = (b && b.dataset && b.dataset.confirm) || (f.dataset && f.dataset.confirm);
+      var post = String(f.getAttribute("method") || "get").toLowerCase() === "post";
+      if (!msg && (!post || f.hasAttribute("data-noconfirm") || (b && b.hasAttribute("data-noconfirm")) || f.target === "_blank")) return;
       e.preventDefault();
-      var danger = !!(b && /danger|bad/.test(b.className)) || /hapus|putuskan|batalkan|delete|remove/i.test(msg);
-      ask(msg, { danger: danger, ok: b && b.dataset ? b.dataset.ok : '' }, function () {
+      var lb = label(b);
+      var danger = !!(b && /danger|bad/.test(b.className)) || /hapus|putuskan|batalkan|reboot|delete|remove/i.test(msg || lb);
+      var go = function () {
+        try { sessionStorage.setItem("bk.posted", String(Date.now())); } catch (x0) {}
         f.__cfmOk = true;
         try { f.requestSubmit(b || undefined); } catch (x1) { try { f.requestSubmit(); } catch (x2) { f.submit(); } }
-      });
+      };
+      if (msg) ask(msg, { danger: danger, ok: b && b.dataset && b.dataset.ok ? b.dataset.ok : "" }, go);
+      else ask("Lanjutkan tindakan ini?", { title: lb ? lb.replace(/[?…]+$/, "") + "?" : "Konfirmasi", danger: danger, ok: lb || "Ya" }, go);
     });
   })();
 
@@ -163,7 +162,7 @@
       cv.width = w * dpr; cv.height = h * dpr;
       var c = cv.getContext('2d'); c.scale(dpr, dpr); c.clearRect(0, 0, w, h);
       var max = Math.max.apply(null, rx.concat(tx).concat([1000])) * 1.15;
-      c.strokeStyle = css('--line'); c.fillStyle = css('--muted'); c.font = '11px sans-serif'; c.lineWidth = 1;
+      c.strokeStyle = css('--border'); c.fillStyle = css('--muted'); c.font = '11px sans-serif'; c.lineWidth = 1;
       for (var g = 0; g <= 3; g++) {
         var y = h - 14 - (h - 24) * g / 3;
         c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
@@ -178,7 +177,7 @@
         });
         c.stroke();
       };
-      line(tx, css('--warn')); line(rx, css('--accent'));
+      line(tx, css('--warn-dot')); line(rx, css('--primary'));
     };
     var tick = function () {
       if (busy || document.hidden || !sel.value) return;

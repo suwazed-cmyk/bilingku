@@ -21,5 +21,5 @@ module.exports = async function (C) {
     }
     throw redirect("setup");
   }
-  auth_page(C, "Pemasangan awal", '<p class="muted">Buat akun admin untuk panel ini.</p><form method="post">' + csrf_field() + '<label>Username<input name="user" required autocomplete="off" autofocus></label><label>Password<input type="password" name="pass" required minlength="8" autocomplete="new-password"></label><label>Confirm Password<input type="password" name="pass2" required minlength="8" autocomplete="new-password"></label><button class="btn primary wide">Create Account</button></form>');
+  auth_page(C, "Pemasangan awal", '<p class="muted">Buat akun admin untuk panel ini.</p><form method="post">' + csrf_field() + '<label>Nama pengguna<input name="user" required autocomplete="off" autofocus></label><label>Kata sandi<input type="password" name="pass" required minlength="8" autocomplete="new-password"></label><label>Ulangi kata sandi<input type="password" name="pass2" required minlength="8" autocomplete="new-password"></label><button class="btn primary wide">Buat akun</button></form>');
 };

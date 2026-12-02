@@ -137,7 +137,7 @@ module.exports = async function (C) {
     xlsx_send(fn + ".xlsx", ["Server", "Name", "Password", "Profile", "MAC Address", "Uptime", "Bytes In", "Bytes Out", "Limit Uptime", "Limit Bytes Total", "Comment"], data);
   }
 
-  await page_head("User List");
+  await page_head("User List", '<a class="btn" href="' + h(url("hs_generate", { one: 1 })) + '">' + icon("user") + 'Add User</a><a class="btn primary" href="' + h(url("hs_generate", fProfile !== "" ? { profile: fProfile } : {})) + '">' + icon("plus") + "Generate</a>");
   const gd = S().gen_done || null;
   delete S().gen_done;
   if (gd) {
@@ -164,7 +164,7 @@ module.exports = async function (C) {
   echo('<button type="button" class="hl" data-open="#expdlg" title="Hapus voucher yang sudah kedaluwarsa">' + icon("clock") + "Hapus Expired</button>");
   if (view.length) echo('<details class="xdd printdd"><summary class="hl" title="Cetak voucher yang dicentang, atau semua yang tampil">' + icon("print") + "Print" + icon("chev") + '</summary><div class="xmenu"><div class="xhint">Yang dicentang, atau semua hasil saringan</div><button type="button" data-print="default" data-qr="no">Default<small>Kartu voucher standar</small></button><button type="button" data-print="default" data-qr="yes">QR<small>Voucher dengan kode QR</small></button><button type="button" data-print="small" data-qr="no">Small<small>Ringkas, cocok untuk thermal</small></button></div></details>');
   echo('<details class="xdd"><summary class="hl">' + icon("down") + "Export" + icon("chev") + '</summary><div class="xmenu"><a href="' + h(url("hs_users", Object.assign({}, qs, { export: "xlsx" }))) + '">Excel (.xlsx)</a><a href="' + h(url("hs_users", Object.assign({}, qs, { export: "csv" }))) + '">CSV</a><a href="' + h(url("hs_users", Object.assign({}, qs, { export: "rsc" }))) + '">Script MikroTik (.rsc)</a></div></details>');
-  echo('<a class="hl" href="' + h(url("hs_generate", { one: 1 })) + '">' + icon("user") + 'Add User</a><a class="hl pri" href="' + h(url("hs_generate", fProfile !== "" ? { profile: fProfile } : {})) + '">' + icon("plus") + "Generate</a></div></div>");
+  echo("</div></div>");
   echo('<div class="cardbody"><div class="hsfilter"><input type="search" class="filter" form="hv-search" name="q" id="hv-q" value="' + h(get("q")) + '" placeholder="Cari nama, comment, MAC…" title="Menyaring sambil mengetik; tekan Enter untuk mencari di semua voucher" aria-label="Search"' + (view.length ? ' data-filter="#tbl"' : "") + ">");
   let base = without(qs, "profile", "pg");
   echo('<select aria-label="Profile" onchange="location.href=this.value"' + (fProfile !== "" ? ' class="active"' : "") + '><option value="' + h(url("hs_users", base)) + '">Semua profil</option>');
