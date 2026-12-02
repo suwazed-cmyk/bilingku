@@ -33,6 +33,20 @@
       (opt.danger ? dlg.querySelector(".cfm-no") : yb).focus();
     }
     window.bkAsk = ask;
+    // pop-up loading: tampil setelah tombol Ya, tertutup sendiri saat halaman hasil terbuka
+    var bz = null;
+    function busy(kind) {
+      if (!bz) {
+        bz = document.createElement("dialog");
+        bz.className = "cfm bk-busy";
+        bz.innerHTML = "<div class=\"bk-busy-in\"><span class=\"bk-spin\" aria-hidden=\"true\"></span><div><h3></h3><p class=\"muted\">Mohon tunggu sebentar.</p></div></div><div class=\"bk-pbar\"><span></span></div>";
+        bz.addEventListener("cancel", function (e) { e.preventDefault(); });
+        document.body.appendChild(bz);
+      }
+      bz.querySelector("h3").textContent = kind === "del" ? "Menghapus…" : "Memproses…";
+      if (!bz.open) bz.showModal();
+    }
+    window.addEventListener("pageshow", function () { if (bz && bz.open) bz.close(); });
     var label = function (b) {
       if (!b) return "";
       var t = (b.textContent || "").replace(/\s+/g, " ").trim();
@@ -41,14 +55,22 @@
     document.addEventListener("submit", function (e) {
       var f = e.target, b = e.submitter;
       if (e.defaultPrevented) return;
-      if (f.__cfmOk) { f.__cfmOk = false; return; }
+      if (f.__cfmOk) {
+        f.__cfmOk = false;
+        var kind = f.__busy; f.__busy = "";
+        // dicek setelah semua penangan submit lain jalan: bila dibatalkan (mis. validasi), pop-up tidak muncul
+        setTimeout(function () { if (!e.defaultPrevented && f.target !== "_blank") busy(kind); }, 0);
+        return;
+      }
       var msg = (b && b.dataset && b.dataset.confirm) || (f.dataset && f.dataset.confirm);
       var post = String(f.getAttribute("method") || "get").toLowerCase() === "post";
       if (!msg && (!post || f.hasAttribute("data-noconfirm") || (b && b.hasAttribute("data-noconfirm")) || f.target === "_blank")) return;
       e.preventDefault();
       var lb = label(b);
       var danger = !!(b && /danger|bad/.test(b.className)) || /hapus|putuskan|batalkan|reboot|delete|remove/i.test(msg || lb);
+      var del = /hapus|delete|remove|putuskan/i.test((msg || "") + " " + lb);
       var go = function () {
+        f.__busy = del ? "del" : "run";
         try { sessionStorage.setItem("bk.posted", String(Date.now())); } catch (x0) {}
         f.__cfmOk = true;
         try { f.requestSubmit(b || undefined); } catch (x1) { try { f.requestSubmit(); } catch (x2) { f.submit(); } }

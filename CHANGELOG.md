@@ -2,6 +2,10 @@
 
 Garis besar setiap versi. Panel utama menampilkan poin-poin ini sebelum memperbarui.
 
+## 4.8.3
+- Setelah menekan Ya pada konfirmasi, muncul pop-up loading ("Menghapus…" untuk hapus, "Memproses…" untuk tindakan lain) sampai hasilnya tampil
+- Tombol muat ulang di dalam halaman dihapus; cukup tombol muat ulang di header, yang kini selalu mengambil data terbaru dari router (termasuk sinkron penjualan di Laporan)
+
 ## 4.8.2
 - Dasbor ditata ulang dengan gaya gk-ui yang sama: grafik pendapatan 30 hari terakhir (Hotspot dan PPPoE per hari), perbandingan pendapatan dengan bulan lalu, serta bar online di KPI
 - Kartu router lebih ringkas (jam, uptime, CPU, memory, HDD) di samping grafik traffic; Netwatch, scheduler, dan tunggakan dirangkum di kartu "Perlu diperhatikan"

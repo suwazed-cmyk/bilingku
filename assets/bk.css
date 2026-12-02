@@ -690,3 +690,14 @@ body.auth .bk-lang{position:fixed;top:16px;right:16px}
 .bk-dash .cardhead{flex-wrap:nowrap}
 .bk-dash .cardhead .ttl{min-width:0;flex:0 1 auto}
 .bk-dash .cardhead .ttl small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* pop-up loading saat menghapus / memproses */
+dialog.bk-busy{width:340px;padding:20px 22px 18px}
+.bk-busy-in{display:flex;gap:14px;align-items:center}
+.bk-busy h3{margin:0 0 2px;font-size:15px}
+.bk-busy p{margin:0;font-size:13px}
+.bk-spin{flex:none;width:28px;height:28px;border-radius:50%;border:3px solid var(--primary-100);border-top-color:var(--primary);animation:bk-spin .8s linear infinite}
+.bk-pbar{margin-top:16px;height:4px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+.bk-pbar span{display:block;width:40%;height:100%;border-radius:4px;background:var(--primary);animation:bk-pb 1.2s ease-in-out infinite}
+@keyframes bk-spin{to{transform:rotate(360deg)}}
+@keyframes bk-pb{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}

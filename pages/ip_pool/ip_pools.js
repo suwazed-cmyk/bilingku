@@ -50,7 +50,7 @@ module.exports = async function (C) {
   } else {
     const used = {};
     for (const p of await rq("/ppp/profile/print", { ".proplist": "name,remote-address" })) if ((p["remote-address"] || "") !== "") (used[p["remote-address"]] = used[p["remote-address"]] || []).push(p.name);
-    echo('<section class="card"><div class="cardhead">' + icon("pool") + '<div class="ttl"><strong>IP Pool</strong><small>' + pools.length + ' pool di router</small></div><div class="tools"><a class="hl icon" href="' + h(url("ip_pools")) + '" title="Muat ulang" aria-label="Reload Data">' + icon("reload") + '</a><button type="button" class="hl pri" data-open="#pooldlg">' + icon("plus") + 'Add IP Pool</button></div></div><div class="cardbody">');
+    echo('<section class="card"><div class="cardhead">' + icon("pool") + '<div class="ttl"><strong>IP Pool</strong><small>' + pools.length + ' pool di router</small></div><div class="tools"><button type="button" class="hl pri" data-open="#pooldlg">' + icon("plus") + 'Add IP Pool</button></div></div><div class="cardbody">');
     if (!pools.length) echo('<div class="empty"><p class="emptytitle">Belum ada IP pool di router ini.</p><p><button type="button" class="btn primary" data-open="#pooldlg">Add IP Pool</button></p></div>');
     else {
       echo('<div class="tablewrap"><table id="tbl" class="grid-t sortable"><thead><tr><th>Name</th><th>Ranges</th><th>Next Pool</th><th>Dipakai profil PPP</th><th>Comment</th><th class="nosort"></th></tr></thead><tbody>');

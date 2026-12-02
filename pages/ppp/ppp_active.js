@@ -14,7 +14,7 @@ module.exports = async function (C) {
   const cs = customers();
   const tot = rows.length;
   await page_head("PPP Active");
-  echo('<form method="post" id="pa-form">' + csrf_field() + '<section class="card"><div class="cardhead">' + icon("link") + '<div class="ttl"><strong>PPP Active</strong><small>' + tot + ' koneksi tersambung</small></div><div class="tools"><button class="btn small bad" id="pa-bulk" data-confirm="Putuskan koneksi semua yang dicentang?">Remove 0</button>' + (rows.length ? '<input type="search" class="filter" placeholder="Cari…" data-filter="#tbl" aria-label="Filter">' : "") + '<a class="hl icon" href="' + h(url("list", { s: "ppp_active" })) + '" title="Muat ulang" aria-label="Reload Data">' + icon("reload") + '</a></div></div><div class="cardbody">');
+  echo('<form method="post" id="pa-form">' + csrf_field() + '<section class="card"><div class="cardhead">' + icon("link") + '<div class="ttl"><strong>PPP Active</strong><small>' + tot + ' koneksi tersambung</small></div><div class="tools"><button class="btn small bad" id="pa-bulk" data-confirm="Putuskan koneksi semua yang dicentang?">Remove 0</button>' + (rows.length ? '<input type="search" class="filter" placeholder="Cari…" data-filter="#tbl" aria-label="Filter">' : "") + '</div></div><div class="cardbody">');
   if (!rows.length) echo('<div class="empty"><p class="emptytitle">Belum ada yang terhubung.</p></div>');
   else {
     echo('<div class="tablewrap"><table id="tbl" class="grid-t sortable"><thead><tr><th class="chk nosort"><input type="checkbox" data-checkall aria-label="Pilih semua"></th><th class="dotc nosort"></th><th>Pelanggan</th><th>Alamat</th><th class="r">Uptime</th><th>Jatuh Tempo</th><th class="nosort"></th></tr></thead><tbody>');
