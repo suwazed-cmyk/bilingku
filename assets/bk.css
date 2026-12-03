@@ -32,7 +32,7 @@ h2,h3{margin:0}
 .bk-grp.has-on>.bk-grp-h{color:#fff}
 .bk-grp-b{display:none;margin:2px 0 6px 18px;padding-left:9px;border-left:1px solid var(--nav-line)}
 .bk-grp.open>.bk-grp-b{display:block}
-.bk-grp-b a{padding:6px 10px;font-size:13px}
+.bk-grp-b a{padding:8px 12px;font-size:13.5px}
 .gk-main{min-height:100vh}
 .gk-content.content{flex:1}
 .bk-foot{margin:0 auto;padding:0 28px 22px;max-width:1560px;width:100%}

@@ -2,6 +2,9 @@
 
 Garis besar setiap versi. Panel utama menampilkan poin-poin ini sebelum memperbarui.
 
+## 4.8.7
+- Menu samping: menu yang sedang dibuka kini berupa blok biru penuh dengan teks putih tebal, item menu sedikit lebih besar dan lega (termasuk sub menu)
+
 ## 4.8.6
 - Kartu router di halaman Router diperkecil agar seukuran kartu lain di panel
 
